@@ -151,8 +151,8 @@ resource "helm_release" "cilium" {
 
 resource "helm_release" "flux_operator" {
   name             = "flux-operator"
-  repository       = dirname(local.flux_operator_url)
-  chart            = basename(local.flux_operator_url)
+  repository       = trimsuffix(local.flux_operator_url, "/flux-operator")
+  chart            = "flux-operator"
   version          = local.flux_operator_tag
   namespace        = "flux-system"
   create_namespace = true
