@@ -50,9 +50,12 @@ gitea_api() {
     ${data:+-d "$data"} "http://localhost:$port/api/v1$path"
 }
 
+# Actions off: no runner here, so the GitHub workflows would stay pending on
+# every commit and hide Flux's commit statuses.
 ensure_repo() {
   gitea_api GET "/repos/$gitea_user/$repo" >/dev/null ||
     gitea_api POST /user/repos "{\"name\": \"$repo\", \"private\": false}" >/dev/null
+  gitea_api PATCH "/repos/$gitea_user/$repo" '{"has_actions": false}' >/dev/null
 }
 
 receiver_url() {
