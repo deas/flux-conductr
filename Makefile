@@ -28,14 +28,20 @@ target:
 .PHONY: cluster-up
 cluster-up: ## Bring up the local kind cluster, reading GIT_SERVER (gitea by default, github or a repo URL)
 	cd tf && tofu workspace select default && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply
+	$(MAKE) cloud-provider-kind
 	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
+
+.PHONY: cloud-provider-kind
+cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by every kind cluster here)
+	./tools/cloud-provider-kind flux-conductr
 
 .PHONY: cluster-down
 cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)
 	$(MAKE) -C tf quick-destroy
 
 .PHONY: cluster-urls
-cluster-urls: ## Show the host URLs of the published services
+cluster-urls: ## Show the host URLs: the UIs behind the Gateway, then any published NodePorts
+	@tools/gateway-urls
 	@$(MAKE) -s -C tf urls
 
 ##@ Git Server
@@ -89,7 +95,8 @@ lint: ## Lint opentofu
 .PHONY: set-gitops-rev
 set-gitops-rev: ## Set the Tracked Branch flux syncs (flux-instance.yaml) to REV - defaults to current
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
-	yq -i ".spec.sync.ref = \"refs/heads/$${rev}\"" $(FLUX_INSTANCE)
+	yq -i ".spec.sync.ref = \"refs/heads/$${rev}\"" $(FLUX_INSTANCE) ; \
+	sed -i "s/^\( *branch:\) .*/\1 $${rev}/" apps/local/flux-system/automation-podinfo.yaml
 
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)

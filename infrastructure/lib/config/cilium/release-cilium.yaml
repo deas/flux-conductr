@@ -41,10 +41,7 @@ spec:
             labels:
               release: prometheus
       ui:
-        enabled: true
-        service:
-          type: NodePort
-          nodePort: 30580
+        enabled: true # behind the Gateway (lib/config/gateway)
     operator:
       enabled: true
       replicas: 1

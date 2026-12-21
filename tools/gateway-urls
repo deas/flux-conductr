@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# One "<listener>: http://<Gateway IP>:<port>" line per listener of the
+# cluster's Gateway (infrastructure/lib/config/gateway). The IP comes from
+# cloud-provider-kind and is reachable from this host on the kind network.
+set -euo pipefail
+
+cluster=${KIND_CLUSTER:-flux-conductr}
+gateway=(--context "kind-$cluster" -n gateway get gateway local)
+
+ip=$(kubectl "${gateway[@]}" -o jsonpath='{.status.addresses[0].value}')
+if [ -z "$ip" ]; then
+  echo "The Gateway has no address yet - is cloud-provider-kind running (make cloud-provider-kind)?" >&2
+  exit 1
+fi
+kubectl "${gateway[@]}" -o jsonpath='{range .spec.listeners[*]}{.name}{" "}{.port}{"\n"}{end}' |
+  while read -r name port; do echo "$name: http://$ip:$port"; done

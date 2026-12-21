@@ -15,13 +15,13 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-# service:nodePort - the NodePorts are set in the HelmReleases under infrastructure/
+# service:nodePort - the NodePorts are set in the HelmReleases under infrastructure/.
+# The Core UIs are behind the Gateway instead (lib/config/gateway); these are
+# the off parts' ports, kept for when they come back.
 services=(
-  grafana:30080
   loki:30180
   zipkin:30280
   istio-ingress:30380
-  hubble-ui:30580
 )
 
 ws=$(tofu workspace show)
