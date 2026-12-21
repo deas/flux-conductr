@@ -157,6 +157,11 @@ resource "helm_release" "flux_operator" {
   namespace        = "flux-system"
   create_namespace = true
   depends_on       = [helm_release.cilium]
+  # Flux upgrades it from clusters/local/flux-system/flux-operator.yaml and
+  # records the chart's OCI digest in the version (0.65.0+<digest>).
+  lifecycle {
+    ignore_changes = [version]
+  }
 }
 
 # Always there, so the Kustomizations' decryption works without the key as
