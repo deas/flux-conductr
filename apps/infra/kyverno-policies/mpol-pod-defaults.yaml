@@ -10,6 +10,10 @@ spec:
   autogen:
     podControllers:
       controllers: []
+  # At admission only: pods that predate Kyverno are not reported as unmutated.
+  evaluation:
+    background:
+      enabled: false
   matchConstraints:
     namespaceSelector:
       matchLabels:
