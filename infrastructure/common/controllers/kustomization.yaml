@@ -5,8 +5,9 @@ kind: Kustomization
 resources:
   - ../../lib/sources
   - ../../lib/gitea
+  - ../../lib/envoy-gateway
   - ../../lib/observability
-  # - ../../lib/flagger # back with the Gateway API provider (baseline 06)
+  - ../../lib/flagger
   # - ../../lib/istio
   # - ../../lib/istio-ingress
   # - ../../lib/knative-contour

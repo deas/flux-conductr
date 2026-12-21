@@ -18,7 +18,6 @@ spec:
   wait: true # Either wait OR do healthChecks
   postBuild:
     substitute:
-      gitops_branch: main
       env: testing
       # aws_region: eu-central-1
   #    aws_account_id: ...
@@ -51,7 +50,6 @@ spec:
   # wait: true No downstream deps, no wait
   postBuild:
     substitute:
-      gitops_branch: main
       env: testing
       # aws_region: eu-central-1
   #    aws_account_id: ...

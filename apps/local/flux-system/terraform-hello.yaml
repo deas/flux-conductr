@@ -46,7 +46,7 @@ spec:
   #    timeout: 5s
   vars:
   - name: env
-    value: ${gitops_branch:=none}
+    value: wip
   #varsFrom:
   #- kind: ConfigMap
   #  name: cluster-config

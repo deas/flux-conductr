@@ -32,10 +32,12 @@ spec:
   # https://github.com/stefanprodan/podinfo/blob/master/charts/podinfo/values.yaml
   values:
     image:
-      repository: ghcr.io/stefanprodan/podinfo # {"$imagepolicy": "flux-system:hallo:name"}
+      repository: ghcr.io/stefanprodan/podinfo # {"$imagepolicy": "flux-system:podinfo:name"}
       pullPolicy: IfNotPresent
-      tag: "7.0.0" # {"$imagepolicy": "flux-system:hallo:tag"}
-      # bump to 6.2.0?
+      tag: "7.0.0" # {"$imagepolicy": "flux-system:podinfo:tag"}
+    # Flagger owns the Services: podinfo, podinfo-primary and podinfo-canary
+    service:
+      enabled: false
     # pullSecret: "regcred"
     #cache: tcp://redis-master.redis:6379
     #ingress:

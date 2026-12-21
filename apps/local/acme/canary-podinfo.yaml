@@ -1,0 +1,28 @@
+# Each new podinfo image (image automation) rolls out as a canary through the
+# Gateway (listener podinfo, port 9898): Flagger shifts the HTTPRoute's
+# weights while the canary pods stay ready, then promotes. No metric checks
+# yet: they need a load generator and Envoy metric templates.
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: podinfo
+spec:
+  provider: gatewayapi:v1
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: podinfo
+  progressDeadlineSeconds: 300
+  service:
+    port: 9898
+    targetPort: 9898
+    gatewayRefs:
+      - name: local
+        namespace: gateway
+        sectionName: podinfo
+  analysis:
+    interval: 15s
+    threshold: 5
+    maxWeight: 50
+    stepWeight: 25
+    metrics: []

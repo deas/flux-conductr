@@ -7,5 +7,6 @@ resources:
   #- ../secret-aws-env.yaml
   # - secret-regcred.yaml
   - release-podinfo.yaml
+  - canary-podinfo.yaml
 #patchesStrategicMerge:
 #  - podinfo-values.yaml

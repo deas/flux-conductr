@@ -1,13 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: flux-system
-resources: []
+resources:
+  - automation-podinfo.yaml
 # Off: Terraform CRs (tofu-controller needs its own Ticket; datadog a cloud
-# account), Slack (a webhook) and image automation (baseline 06).
+# account) and Slack (a webhook).
 # - terraform-hello.yaml
 # - secret-terraform-hello-env.yaml
 # - external-secret-datadog-env.yaml
 # - provider-slack-ops-test.yaml
 # - secret-slack-ops-test.yaml
-# - automation-acme.yaml
 # - alert-deployment.yaml

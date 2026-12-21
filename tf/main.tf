@@ -186,6 +186,21 @@ resource "kubernetes_secret_v1" "gitea_receiver_token" {
   depends_on = [helm_release.flux_operator]
 }
 
+# Image automation pushes to the Git Server with this (the chart's default
+# admin, a local throwaway; tools/gitea uses the same).
+resource "kubernetes_secret_v1" "gitea_auth" {
+  count = local.gitea_enabled ? 1 : 0
+  metadata {
+    name      = "gitea-auth"
+    namespace = "flux-system"
+  }
+  data = {
+    username = "gitea_admin"
+    password = "r8sA8CPHD9!bt6d"
+  }
+  depends_on = [helm_release.flux_operator]
+}
+
 resource "helm_release" "gitea" {
   count            = local.gitea_enabled ? 1 : 0
   name             = local.gitea_release.releaseName

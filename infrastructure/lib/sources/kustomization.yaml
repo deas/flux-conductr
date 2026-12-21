@@ -8,7 +8,8 @@ resources:
   - prometheus-community.yaml
   - metrics-server.yaml
   - podinfo.yaml
-  # - flagger.yaml # baseline 06
+  - envoy-gateway.yaml
+  - flagger.yaml
   # - bitnami.yaml
   # - traefik.yaml
   # - secrets-store-csi-driver.yaml
