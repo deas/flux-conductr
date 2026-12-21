@@ -1,6 +1,6 @@
 # 05 — HTTP metrics for the sample app (Kiali's health view)
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 Kiali went with Istio. The Hubble UI already gives its service map, and the
@@ -27,10 +27,10 @@ tracing (06) or a working L7 path in Cilium.
 
 - [x] Before the change: evidence whether `hubble_http_requests_total` has
       series for `acme` (Prometheus query).
-- [ ] Prometheus has `envoy_cluster_upstream_rq_total` for
+- [x] Prometheus has `envoy_cluster_upstream_rq_total` for
       `httproute/acme/podinfo/rule/0` under traffic through the Gateway.
-- [ ] The dashboard shows podinfo's rate, error ratio and latency.
-- [ ] The canary still progresses (Flagger), and `make test` passes.
+- [x] The dashboard shows podinfo's rate, error ratio and latency.
+- [x] The canary still progresses (Flagger), and `make test` passes.
 
 ## Comments
 
@@ -71,3 +71,11 @@ Next, a human decides:
    same Shared Component; try it on a throwaway pod pair, not podinfo.
 2. Or get the HTTP view from Envoy Gateway's own metrics (per route and
    backend, no Cilium L7) - also what the canary metric checks need.
+
+2026-12-21 — Done with the Gateway's Envoy metrics (`19d757f`): PodMonitor
+`envoy-gateway-proxy` (target up) and the dashboard "Envoy Gateway routes"
+(uid `envoy-gateway-routes`). After 60 requests through the Gateway (all 200):
+`httproute/acme/podinfo/rule/0` at 0.24 req/s, p95 0.475 ms, 5xx ratio 0,
+also through Grafana's Prometheus data source. Canary `Succeeded`, `make test`
+passes. Not covered: calls between workloads (tracing, 06). The same metrics
+can feed Flagger's canary checks (Backlog).

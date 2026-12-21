@@ -11,7 +11,9 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 
 - [ ] The podinfo canary has no metric checks: Flagger only waits for ready
       pods. Metric checks need a load generator (flagger-loadtester) and
-      Envoy metric templates scraped from the Gateway's proxy.
+      Flagger `MetricTemplate`s on the Gateway proxy's Envoy metrics, which
+      Prometheus now scrapes (observability 05). Without the checks, the
+      Baseline stays green while podinfo is unreachable.
 - [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
       is not Ready and the Baseline is not met. A deploy key Secret, or
