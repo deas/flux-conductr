@@ -6,7 +6,7 @@ metadata:
   name: podinfo-signed
 spec:
   validationActions:
-    - Audit
+    - Deny
   webhookConfiguration:
     timeoutSeconds: 30
   evaluation:
