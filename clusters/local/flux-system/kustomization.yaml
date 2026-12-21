@@ -4,3 +4,4 @@ resources:
   - flux-operator.yaml
   - flux-instance.yaml
   - receiver-gitea.yaml
+  - alert-gitea-status.yaml

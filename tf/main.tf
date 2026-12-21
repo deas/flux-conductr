@@ -227,6 +227,19 @@ resource "terraform_data" "gitea_push" {
   depends_on = [helm_release.gitea]
 }
 
+# Flux posts each sync result to Gitea as a commit status with this token.
+resource "terraform_data" "gitea_status_token" {
+  count            = local.gitea_enabled ? 1 : 0
+  triggers_replace = [timestamp()]
+  provisioner "local-exec" {
+    command = "${local.repo_root}/tools/gitea status-token"
+    environment = {
+      KIND_CLUSTER = var.kind_cluster_name
+    }
+  }
+  depends_on = [terraform_data.gitea_push]
+}
+
 resource "kubectl_manifest" "flux_instance" {
   yaml_body = yamlencode(merge(local.flux_instance, {
     spec = merge(local.flux_instance.spec, {
@@ -237,5 +250,6 @@ resource "kubectl_manifest" "flux_instance" {
     helm_release.flux_operator,
     kubernetes_secret_v1.sops_gpg,
     terraform_data.gitea_push,
+    terraform_data.gitea_status_token,
   ]
 }
