@@ -1,6 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: Break_Sync
-data:
-  reason: an invalid name, so the apps Kustomization fails (observability 07, reverted next)
