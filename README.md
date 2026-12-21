@@ -77,7 +77,7 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 - Alerting/Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
-- Contour, Traefik, Crossplane, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo
+- Contour, Crossplane, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo
 
 Beyond deployments, we feature:
 
@@ -102,7 +102,7 @@ tf/                        OpenTofu bootstrap: kind + cilium + Flux Operator + G
 test/                      The Baseline check (Go, `make test`)
 tools/                     Git Server, port picking, keys, manifest validation
 keys/                      Public ssh/gpg keys (private keys are generated here, gitignored)
-docs/                      CONTEXT.md terms in use, ADRs, Plans and Tickets
+docs/                      ADRs, Plans and Tickets, the Backlog (the terms in use are in CONTEXT.md)
 ```
 
 On `local`, the Flux `Kustomization`s reconcile in this order:

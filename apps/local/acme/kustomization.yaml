@@ -4,9 +4,5 @@ namespace: acme
 resources:
   - ../../base/acme
   #- ../../../infrastructure/lib/aws-credentials-sync
-  #- ../secret-aws-env.yaml
-  # - secret-regcred.yaml
   - release-podinfo.yaml
   - canary-podinfo.yaml
-#patchesStrategicMerge:
-#  - podinfo-values.yaml

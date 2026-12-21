@@ -40,7 +40,8 @@ wraps the OpenTofu module in `tf/`; Flux syncs the in-cluster Gitea, which
 `make gitea-push` updates with the current branch's commits. `make
 cluster-urls` prints the UIs behind the Gateway. In a Lane (an agent's own
 worktree, see `AGENTS.md`) run only the static checks below — never the
-cluster, `tf`, `gitea-push` or `gh-*` targets. Run `make` for the full list.
+cluster, `tf` (except `make -C tf generate-docs`), `gitea-push` or `gh-*`
+targets. Run `make` for the full list.
 CI (`pr.yml`) runs `make fmt`, `make lint`, `make test-unit`; the test workflow runs
 `tools/validate.sh` (`kubeconform`). Tools are pinned in `.tool-versions` and
 installed via `mise`.

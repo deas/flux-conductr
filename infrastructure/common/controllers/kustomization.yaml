@@ -13,7 +13,6 @@ resources:
   # - ../../lib/knative-contour
   # - ../../lib/knative
   # - ../../lib/contour
-  # - ../../lib/traefik
   # - ../../lib/csi-secrets-store
   # - ../../lib/fsa
   # - ../../lib/external-secrets # needs a cloud account
