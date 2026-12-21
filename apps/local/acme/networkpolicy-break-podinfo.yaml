@@ -1,0 +1,12 @@
+# TEMPORARY (observability 09): podinfo's primary pods stay ready but take no
+# traffic, as in observability 05's outage; reverted next
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: break-podinfo
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: podinfo-primary
+  policyTypes:
+    - Ingress
