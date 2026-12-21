@@ -60,9 +60,15 @@ spec:
               release: prometheus
       ui:
         enabled: true # behind the Gateway (lib/config/gateway)
+    # Restart the agent, operator and Envoy when their config changes, so a
+    # values change here takes effect without a manual restart
+    rollOutCiliumPods: true
+    envoy:
+      rollOutPods: true
     operator:
       enabled: true
       replicas: 1
+      rollOutPods: true
     ipam:
       mode: kubernetes # https://docs.cilium.io/en/latest/installation/kind/
     # kind runs without kube-proxy (tf/main.tf): cilium serves Services itself
