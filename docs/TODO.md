@@ -1,0 +1,63 @@
+# Backlog
+
+Loose ends that are not Tickets yet, and the Tickets that wait on a human.
+A human closes an item: deletes it, or turns it into a Ticket under
+[`plans/`](./plans) and links it here until it is done. See
+[`agents/issue-tracker.md`](./agents/issue-tracker.md).
+
+## Loose ends
+
+From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
+
+- [ ] The podinfo canary has no metric checks: Flagger only waits for ready
+      pods. Metric checks need a load generator (flagger-loadtester) and
+      Envoy metric templates scraped from the Gateway's proxy.
+- [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
+      creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
+      is not Ready and the Baseline is not met. A deploy key Secret, or
+      automation off for GitHub?
+- [ ] A Flux UI to replace the retired Weave GitOps: the Flux Operator
+      0.65.0 already serves its [web UI](https://fluxoperator.dev/web-ui/)
+      (chart default `web.enabled: true`, `svc/flux-operator` port 9080).
+      Routing it is one Gateway listener and one `HTTPRoute`; decide on
+      access first (it has no auth by default).
+- [ ] Terraform CRs (`modules/hello`, `modules/datadog`) come back only on
+      [tofu-controller](https://github.com/flux-iac/tofu-controller).
+- [ ] `argocd-conductr`: its Backlog asks to verify the registry-cache example
+      on containerd 2.x. Here `registry_mirrors` (containerd `hosts.toml`
+      mounted into the node) is verified on kind v1.36.4: all four caches
+      served the node's pulls. Port it there?
+- [ ] `argocd-conductr`'s experiments 05 (Flux spike) asks "two-flavor repo, or
+      a sibling flux-conductr again": answered by
+      [ADR 0001](./adr/0001-own-repo-not-a-flux-flavor.md).
+
+Cold starts and images:
+
+- [ ] Rebuild a cluster from cached images: remove everything Flux installed
+      but keep the kind node, so the next sync pulls nothing.
+- [ ] Try kind's [local registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
+      (`make -C tf run-registry`) and `kind load` for images we build ourselves.
+
+## Tickets waiting on a human
+
+Status `needs-triage` on 2026-12-21; each Ticket holds its own status and
+decisions.
+
+- auth-security: [01 key management](./plans/auth-security/issues/01-key-management.md),
+  [02 wipe encrypted secrets](./plans/auth-security/issues/02-wipe-encrypted-secrets.md),
+  [03 Kyverno](./plans/auth-security/issues/03-kyverno.md)
+- ci-testing: [01 kind-based e2e](./plans/ci-testing/issues/01-kind-based-e2e.md),
+  [02 GHA quality gates](./plans/ci-testing/issues/02-gha-quality-gates.md),
+  [03 validate SOPS secrets](./plans/ci-testing/issues/03-validate-sops-secrets.md) (fixed by baseline 03)
+- experiments: [01 Crossplane providers](./plans/experiments/issues/01-crossplane-providers.md),
+  [02 manage GitHub](./plans/experiments/issues/02-manage-github.md)
+- networking: [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md),
+  [02 host access](./plans/networking/issues/02-host-access-secrets-auth.md)
+- observability: [01 Flux dashboard](./plans/observability/issues/01-flux-dashboard.md),
+  [02 Flux monitoring](./plans/observability/issues/02-flux-monitoring.md) (done in baseline 04),
+  [04 event exporter](./plans/observability/issues/04-event-exporter.md)
+- promotion-gitops: [01 Flagger demo](./plans/promotion-gitops/issues/01-flagger-demo.md) (canary part: baseline 06),
+  [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md)
+- tooling-dx: [02 naming](./plans/tooling-dx/issues/02-naming.md),
+  [03 fix flux-destroy](./plans/tooling-dx/issues/03-fix-flux-destroy.md) (the target is gone with ADR 0002),
+  [04 DRY](./plans/tooling-dx/issues/04-dry.md)

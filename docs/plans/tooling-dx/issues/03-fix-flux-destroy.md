@@ -8,3 +8,5 @@ Blocked by: none
 ## Comments
 
 2026-12-21 — Affected by ADR 0002: Flux is installed by the Flux Operator, not the kustomization provider.
+
+2026-12-21 — `make -C tf flux-destroy` and `module.flux` are gone (ADR 0002, baseline 01). Close it?

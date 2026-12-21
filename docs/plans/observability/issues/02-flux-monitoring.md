@@ -8,3 +8,5 @@ Follow the [Flux monitoring guide](https://fluxcd.io/flux/guides/monitoring/) (`
 ## Comments
 
 2026-12-21 — Folded into baseline 04.
+
+2026-12-21 — Done in baseline 04: kube-state-metrics `gotk_resource_info`, the PodMonitor and the current dashboards from flux2-monitoring-example. Close it?
