@@ -1,19 +1,19 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Core Components are on; the rest is off and stays unupgraded until a Ticket
+# brings it back.
 resources:
   - ../../lib/sources
   - ../../lib/gitea
   - ../../lib/observability
-  - ../../lib/istio
+  # - ../../lib/flagger # back with the Gateway API provider (baseline 06)
+  # - ../../lib/istio
   # - ../../lib/istio-ingress
   # - ../../lib/knative-contour
-  - ../../lib/knative
-#  - ../../lib/contour
-#  - ../../lib/traefik
-#  - ../../lib/csi-secrets-store
-  - ../../lib/tf-controller
-  - ../../lib/ww-gitops
-  - ../../lib/flagger
-#  - ../../lib/fsa
-  - ../../lib/external-secrets
-# - ../../lib/crossplane
+  # - ../../lib/knative
+  # - ../../lib/contour
+  # - ../../lib/traefik
+  # - ../../lib/csi-secrets-store
+  # - ../../lib/fsa
+  # - ../../lib/external-secrets # needs a cloud account
+  # - ../../lib/crossplane

@@ -21,7 +21,6 @@ services=(
   loki:30180
   zipkin:30280
   istio-ingress:30380
-  weave-gitops:30480
   hubble-ui:30580
 )
 

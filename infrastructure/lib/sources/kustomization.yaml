@@ -1,30 +1,26 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: flux-system
+# The sources of the Core Components. An off part's source comes back with it.
 resources:
-  - bitnami.yaml
   - cilium.yaml
   - gitea.yaml
-  - traefik.yaml
-  - secrets-store-csi-driver.yaml
-  - external-secrets.yaml
-  - tf-controller.yaml
-  - crossplane.yaml
-  - ww-gitops.yaml
-  - flagger.yaml
-  - gitops-demos.yaml
-  - podinfo.yaml
-  # - flux-monitoring.yaml
   - prometheus-community.yaml
-  - grafana.yaml
-  - istio.yaml
-  - kiali.yaml
   - metrics-server.yaml
-  - openzipkin.yaml
-  - kyverno.yaml
-  - fsa.yaml
-  - deas.yaml
-    # - acme-oci.yaml
-    # - acme-github.yaml
-    # - secret-aws.yaml
-  - secret-github.yaml
+  - podinfo.yaml
+  # - flagger.yaml # baseline 06
+  # - bitnami.yaml
+  # - traefik.yaml
+  # - secrets-store-csi-driver.yaml
+  # - external-secrets.yaml
+  # - crossplane.yaml
+  # - gitops-demos.yaml
+  # - flux-monitoring.yaml
+  # - grafana.yaml
+  # - istio.yaml
+  # - kiali.yaml
+  # - openzipkin.yaml
+  # - kyverno.yaml
+  # - fsa.yaml
+  # - deas.yaml
+  # - secret-aws.yaml

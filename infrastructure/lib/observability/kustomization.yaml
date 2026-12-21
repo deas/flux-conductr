@@ -9,20 +9,18 @@ namespace: monitoring # mandatory for config map generator
 resources:
 - namespace.yaml
 - release-kube-prometheus.yaml
-- secret-slack-ops-test.yaml
-- release-loki.yaml
-- release-promtail.yaml
-- configmap-dashboards-istio.yaml
-configMapGenerator:
-  - name: flux-conductur-dashboards
-    files:
-      - dashboards/sample-istio-dashboard.json
-    options:
-      annotations:
-        kustomize.toolkit.fluxcd.io/substitute: disabled
-      labels:
-        grafana_dashboard: "1"
-        # app.kubernetes.io/part-of: flux
-        # app.kubernetes.io/component: monitoring
+# - secret-slack-ops-test.yaml # Slack needs a webhook
+# - release-loki.yaml # logs come back with their own Ticket
+# - release-promtail.yaml
+# - configmap-dashboards-istio.yaml
+# configMapGenerator:
+#   - name: flux-conductur-dashboards
+#     files:
+#       - dashboards/sample-istio-dashboard.json
+#     options:
+#       annotations:
+#         kustomize.toolkit.fluxcd.io/substitute: disabled
+#       labels:
+#         grafana_dashboard: "1"
 #patches:
 #- path: configmap-dashboards-metadata.yaml
