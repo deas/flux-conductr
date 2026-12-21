@@ -26,7 +26,7 @@ spec:
     image:
       repository: ghcr.io/stefanprodan/podinfo # {"$imagepolicy": "flux-system:podinfo:name"}
       pullPolicy: IfNotPresent
-      tag: "7.0.0" # {"$imagepolicy": "flux-system:podinfo:tag"}
+      tag: "7.1.0" # {"$imagepolicy": "flux-system:podinfo:tag"}
     # Flagger owns the Services: podinfo, podinfo-primary and podinfo-canary
     service:
       enabled: false
