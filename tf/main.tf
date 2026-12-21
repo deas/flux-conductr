@@ -159,15 +159,14 @@ resource "helm_release" "flux_operator" {
   depends_on       = [helm_release.cilium]
 }
 
+# Always there, so the Kustomizations' decryption works without the key as
+# long as nothing they apply is encrypted; with the key file, it holds it.
 resource "kubernetes_secret_v1" "sops_gpg" {
-  count = fileexists(var.sops_gpg_key_path) ? 1 : 0
   metadata {
     name      = "sops-gpg"
     namespace = "flux-system"
   }
-  data = {
-    "sops.asc" = file(var.sops_gpg_key_path)
-  }
+  data       = fileexists(var.sops_gpg_key_path) ? { "sops.asc" = file(var.sops_gpg_key_path) } : {}
   depends_on = [helm_release.flux_operator]
 }
 

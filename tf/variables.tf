@@ -18,7 +18,7 @@ variable "git_server" {
 
 variable "sops_gpg_key_path" {
   type        = string
-  description = "The SOPS GPG private key (an Out-of-git Input). Its sops-gpg Secret is created only when the file exists."
+  description = "The SOPS GPG private key (an Out-of-git Input). Without the file the sops-gpg Secret is empty."
   default     = "../keys/flux-conductr-priv.asc"
 }
 

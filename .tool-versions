@@ -6,3 +6,4 @@ kubeconform 0.6.7
 kustomize   5.4.3
 yq          4.44.3
 helm        3.15.4
+go          1.27.5

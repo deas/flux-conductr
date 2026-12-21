@@ -25,3 +25,4 @@ keys/*
 !keys/*.pub
 !keys/*-pub.asc
 repomix-output.md
+cover.out

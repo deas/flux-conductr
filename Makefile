@@ -64,6 +64,14 @@ show-kiali-token: ## Show kiali token
 
 ##@ Test & lint (CI entrypoints)
 
+.PHONY: test
+test: ## The Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out
+
+.PHONY: test-unit
+test-unit: ## The Baseline check's unit tests only (no cluster)
+	go test ./... -count=1 --ginkgo.label-filter=unit
+
 .PHONY: validate
 validate: ## Validate YAML (yq, kustomize build, kubeconform)
 	./tools/validate.sh
