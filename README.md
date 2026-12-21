@@ -166,7 +166,7 @@ make test       # the Baseline check against the live cluster (BASELINE_SETTLE_T
 make test-unit  # its unit tests only
 make validate   # tools/validate.sh: yq + kustomize build + kubeconform for all manifests
 make fmt        # tofu fmt --check --recursive
-make lint       # tflint --recursive
+make lint       # go vet + tflint --recursive
 ```
 
 GitHub workflows (tools provisioned with `jdx/mise-action`):

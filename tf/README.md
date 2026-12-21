@@ -43,14 +43,14 @@ them. If something else holds a kept port the apply refuses; `make
 repick-ports` picks new ones, and the next apply recreates the cluster on
 them.
 
-Other targets (`make help`): `docker-update-restart`, `run-registry-proxy`,
+Other targets (`make help`): `generate-docs`, `docker-update-restart`, `run-registry-proxy`,
 `run-registry` (host port kept in `.registry-port`).
 
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | containerd\_config\_patches | Extra containerd config patches for the kind node | `list(string)` | `[]` | no |
 | dns\_hosts | Extra CoreDNS host entries, IP => name | `map(string)` | `null` | no |
 | extra\_mounts | Extra mounts for the kind node | `list(map(string))` | `[]` | no |
@@ -64,8 +64,7 @@ Other targets (`make help`): `docker-update-restart`, `run-registry-proxy`,
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | cluster | The kind cluster (a list, as tools read it) |
 | gitops\_repo\_url | The URL Flux syncs from |
-
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->

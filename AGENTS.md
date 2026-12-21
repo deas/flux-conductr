@@ -119,11 +119,12 @@ cloud-provider-kind and adds Gitea's push hook.
 | `make cloud-provider-kind` | Ensure the host-side LoadBalancer helper runs |
 | `make install-tools` | Install pinned tools via `mise` |
 | `make validate` | `tools/validate.sh`: yq + kustomize build + kubeconform |
-| `make lint` | `tflint --recursive` |
+| `make lint` | `go vet ./...` and `tflint --recursive` |
 | `make fmt` | `tofu fmt --check --recursive` |
 | `make set-gitops-rev` / `set-gitops-repo` | Point flux at another branch / repo |
 | `make gen-keys` / `import-keys` | SOPS (gpg) and ssh keys |
 | `make image-summary` | Show deployed images |
+| `make all-loadbalancer-services` | Show the LoadBalancer services and their IP:port |
 
 CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
 `make lint` and `make test-unit`. The **test** workflow runs
@@ -132,13 +133,14 @@ SOPS ones carry a `sops` field). Tools are provisioned with
 `jdx/mise-action`. The live `make test` needs a cluster and runs locally.
 
 After changing `tf/variables.tf`, update the generated inputs table in
-`tf/README.md` (`make -C tf generate-docs`, or by hand).
+`tf/README.md` with `make -C tf generate-docs` (`terraform-docs`, configured
+in `tf/.terraform-docs.yml`).
 
 ## Tooling & environment
 
 - Every tool is pinned in `.tool-versions` and installed with **`mise`**
   (`sops`, `tflint`, `opentofu`, `flux2`, `kubeconform`, `kustomize`, `yq`,
-  `helm`, `go`, `kubectl`, `gh`); there is no other tool manager. `kubectl`
+  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`); there is no other tool manager. `kubectl`
   stays on the kind node's minor version.
 - `tools/validate.sh` needs mikefarah `yq` v4 (the pinned one), not the
   Python `yq`.
@@ -226,11 +228,11 @@ This repo's specifics:
   the same way (`tools/host-port`); `tools/validate.sh` works in a fresh temp
   directory.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make validate` and `make test-unit`. Never from a Lane, unless a human says so:
+  `make validate`, `make test-unit` and `make -C tf generate-docs`. Never from a Lane, unless a human says so:
   `make cluster-up`, `cluster-down`, `make test`, `gitea-push`,
-  `cloud-provider-kind`, `gh-add-deploy-key`, `gh-disable-workflows`,
-  anything under `make -C tf`, and the targets that act on the Main
-  checkout's running cluster (`image-summary`, `show-kiali-token`).
+  `cloud-provider-kind`, `gh-add-deploy-key`,
+  anything else under `make -C tf`, and the targets that act on the Main
+  checkout's running cluster (`image-summary`, `all-loadbalancer-services`).
 - **Files.** Nothing is copied from the Main checkout: `keys/` private keys,
   the tofu state and `tf/terraform.tfvars` stay there on purpose, so there is
   no `.worktreeinclude`, `lane-setup` or `lane-teardown`.

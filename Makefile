@@ -16,9 +16,6 @@ help:  ## Display this help
 install-tools: ## Install all the tools
 	mise install
 
-target:
-	mkdir target
-
 ##@ Clusters (kind + Flux, provisioned by OpenTofu in tf/)
 
 # These are the entrypoints for humans: they wrap the OpenTofu module in tf/
@@ -58,15 +55,11 @@ gitops-push: ## Push the current branch to PUSH_URL, URLs rewritten to read REPO
 
 .PHONY: image-summary
 image-summary: ## Show deployed images
-	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | grep -v quay.io/openshift/okd-content | sort | uniq -c | sort -n | tac
+	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | sort | uniq -c | sort -n | tac
 
-# .PHONY: all-loadbalancer-services
-# all-loadbalancer-services: ## Show all loadbalancer services
-# 	$(KUBECTL) get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.status.loadBalancer.ingress[].ip}:{.spec.ports[].port}{"\n"}{end}'
-
-.PHONY: show-kiali-token
-show-kiali-token: ## Show kiali token
-	@$(KUBECTL) -n istio-system get $$($(KUBECTL) -n istio-system get secret -o name | grep secret/kiali) --template={{.data.token}} | base64 --decode; echo
+.PHONY: all-loadbalancer-services
+all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (from cloud-provider-kind)
+	@$(KUBECTL) get svc -A -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}/{.metadata.name} {.status.loadBalancer.ingress[0].ip}:{.spec.ports[0].port}{"\n"}{end}'
 
 ##@ Test & lint (CI entrypoints)
 
@@ -87,7 +80,8 @@ fmt: ## Format
 	tofu fmt --check --recursive
 
 .PHONY: lint
-lint: ## Lint opentofu
+lint: ## Lint go/opentofu
+	go vet ./...
 	tflint --recursive
 
 ##@ GitOps repo settings
@@ -116,7 +110,3 @@ import-keys: ## Import the gpg keys from keys/
 .PHONY: gh-add-deploy-key
 gh-add-deploy-key: ## Add Deployment key (read-write) to github
 	gh repo deploy-key add $(SSH_PUB_KEY) -t flux-conductr -w
-
-.PHONY: gh-disable-workflows
-gh-disable-workflows: ## Disable the e2e and test github workflows
-	./tools/gh-disable-workflows.sh
