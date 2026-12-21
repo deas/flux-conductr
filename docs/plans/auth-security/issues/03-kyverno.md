@@ -7,7 +7,7 @@ Type: Trial (off on a fresh clone; kept for learning and experimentation)
 Bring Kyverno back as a working Trial: policies that guard what this
 platform actually runs, proven through Git the same way as the Baseline
 tickets. Today only the `HelmRepository` source exists
-(`infrastructure/lib/sources/kyverno.yaml`, commented in its
+(`apps/infra/sources/kyverno.yaml`, commented in its
 `kustomization.yaml`).
 
 ## Steps
@@ -15,9 +15,10 @@ tickets. Today only the `HelmRepository` source exists
 1. **Check first:** Kyverno chart 3.10.0 (Kyverno v1.20.0, latest stable on
    2026-12-21) beside Cilium on kind; whether podinfo images are signed with
    cosign (keyless, from its GitHub release workflow).
-2. **Install:** `infrastructure/lib/kyverno` (HelmRelease, exact pin), its
-   source on, listed commented in `infrastructure/local/controllers` like any
-   Trial; policies under `configs` (they need the CRDs).
+2. **Install:** `apps/infra/kyverno` (HelmRelease, exact pin), its
+   source on, with its own Kustomization (`wait: true`) in
+   `envs/local/infrastructure.yaml`; policies in `apps/infra/kyverno-policies`
+   with a Kustomization that `dependsOn` it (they need the CRDs).
 3. **Validate, Audit then Enforce:** pods in `acme` set resource requests and
    no `:latest` tag; images come from an allow-list. Violations show as
    `PolicyReport`s; Kyverno's metrics in Prometheus and one Grafana panel.

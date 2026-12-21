@@ -15,7 +15,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-# service:nodePort - the NodePorts are set in the HelmReleases under infrastructure/.
+# service:nodePort - the NodePorts are set in the HelmReleases under apps/infra/.
 # The Core UIs are behind the Gateway instead (lib/config/gateway); these are
 # the off parts' ports, kept for when they come back.
 services=(

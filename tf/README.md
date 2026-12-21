@@ -4,12 +4,12 @@ Creates a `kind` cluster (Cilium as CNI with kube-proxy disabled, kubeadm
 patches so kube-prometheus can scrape control plane metrics, optionally
 pull-through registry caches and a CoreDNS hosts patch), then installs what
 Flux takes over afterwards, each read from the file Flux manages it from:
-Cilium (`../infrastructure/lib/config/cilium/release-cilium.yaml`), the Flux
-Operator (`../clusters/local/flux-system/flux-operator.yaml`), Gitea
-(`../infrastructure/lib/gitea/release-gitea.yaml`, with `git_server = "gitea"`)
+Cilium (`../apps/infra/cilium/release-cilium.yaml`), the Flux
+Operator (`../envs/local/flux-system/flux-operator.yaml`), Gitea
+(`../apps/infra/gitea/release-gitea.yaml`, with `git_server = "gitea"`)
 and, after pushing the current branch to Gitea (`../tools/gitea push`) and
 giving Flux a token to post commit statuses (`../tools/gitea status-token`), the
-`FluxInstance` (`../clusters/local/flux-system/flux-instance.yaml`, its sync
+`FluxInstance` (`../envs/local/flux-system/flux-instance.yaml`, its sync
 URL set to the chosen Git Server). See ADR 0002.
 
 ## Usage

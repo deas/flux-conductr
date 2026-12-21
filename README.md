@@ -53,7 +53,7 @@ This repo is mostly based on [flux2-kustomize-helm-example](https://github.com/f
 
 ### Features
 
-The `local` cluster (`clusters/local`) is the one that is actively maintained. A fresh clone reaches the **Baseline** (see [`CONTEXT.md`](./CONTEXT.md)) without any cloud account: every Flux `Kustomization`, `HelmRelease` and source `Ready`, no alert firing but `Watchdog`. `make test` checks it.
+The `local` cluster (`envs/local`) is the one that is actively maintained. A fresh clone reaches the **Baseline** (see [`CONTEXT.md`](./CONTEXT.md)) without any cloud account: every Flux `Kustomization`, `HelmRelease` and source `Ready`, no alert firing but `Watchdog`. `make test` checks it.
 
 Its **Core Components**:
 
@@ -70,14 +70,14 @@ Its **Core Components**:
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
 
-Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (a **Trial**). You turn one on by uncommenting its entry in the relevant `kustomization.yaml`, and its source in `infrastructure/lib/sources/kustomization.yaml`:
+Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (a **Trial**). Each has a folder under `apps/infra/` (or a commented entry in its `kustomization.yaml`). You turn one on by adding a Kustomization for it to `envs/local/infrastructure.yaml` and uncommenting its source in `apps/infra/sources/kustomization.yaml`:
 
-- Knative (operator, Serving with Contour, Eventing): `infrastructure/lib/knative`, `infrastructure/lib/knative-contour`
-- Loki/Promtail, Kubernetes Event Exporter: `infrastructure/lib/observability`
+- Knative (operator, Serving with Contour, Eventing): `apps/infra/knative`, `apps/infra/knative-contour`, `apps/infra/knative-config`
+- Loki/Promtail, Kubernetes Event Exporter: `apps/infra/observability`
 - Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
-- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo
+- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo, MetalLB and external-mdns (replaced by cloud-provider-kind)
 - Kyverno and Crossplane, kept for learning: each has a spike Ticket ([auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
 
 Beyond deployments, we feature:
@@ -89,15 +89,11 @@ Beyond deployments, we feature:
 ### Repository Layout
 
 ```
-clusters/local/            Flux entrypoint (Kustomizations pointing at the dirs below)
-  flux-system/             The Flux Operator, the FluxInstance and the Git Server's Receiver
-infrastructure/
-  lib/                     Reusable building blocks (HelmReleases, sources, configs)
-  common/{controllers,configs}  Selection of lib bits shared across clusters
-  local/{controllers,configs}   Cluster specific overlays
+envs/local/                Flux entrypoint: one Kustomization per component and app
+  flux-system/             The Flux Operator, the FluxInstance, the Git Server's Receiver
 apps/
-  base/                    App bases
-  local/                   App overlays (podinfo, its canary and image automation)
+  infra/<component>/       Platform components (HelmReleases, sources, configs); off ones too
+  apps/<app>/              Apps (podinfo with its canary; its image automation)
 modules/                   Terraform modules for tofu-controller (off)
 tf/                        OpenTofu bootstrap: kind + cilium + Flux Operator + Gitea + FluxInstance
 test/                      The Baseline check (Go, `make test`)
@@ -108,11 +104,13 @@ docs/                      ADRs, Plans and Tickets, the Backlog (the terms in us
 
 On `local`, the Flux `Kustomization`s reconcile in this order:
 
-1. `flux-system` (`clusters/local`, created by the `FluxInstance`)
-2. `infra-controllers` (`infrastructure/local/controllers`, `wait: true`)
-3. `infra-configs` (`infrastructure/local/configs`) and `apps` (`apps/local`). Both depend on `infra-controllers`.
+1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
+2. `infra-sources` (`apps/infra/sources`)
+3. `infra-gitea`, `infra-observability`, `infra-metrics-server`, `infra-envoy-gateway`, `infra-flagger`
+4. `infra-cilium` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
+5. `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`
 
-The last three decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild`.
+`dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -140,7 +138,7 @@ make cluster-down    # tear the cluster back down
 
 **The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed, and the push rewrites the repo URLs on Gitea's copy only (`tools/gitops-push`). Image automation commits to that copy too; the next `make gitea-push` overwrites them, and automation writes them again. `make cluster-up GIT_SERVER=github` syncs this public repo from GitHub instead, and `GIT_SERVER=<url>` any other.
 
-The branch Flux tracks is `spec.sync.ref` in [`clusters/local/flux-system/flux-instance.yaml`](./clusters/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
+The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
 
 **SOPS.** Nothing enabled is encrypted. Parts that bring encrypted secrets need the private key at `keys/flux-conductr-priv.asc` (`make gen-keys`, or `make import-keys`; a new key needs its fingerprint in [`.sops.yaml`](./.sops.yaml) and the secrets re-encrypted). OpenTofu puts it into the `sops-gpg` Secret, which is empty without it.
 

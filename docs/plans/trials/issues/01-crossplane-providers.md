@@ -9,7 +9,7 @@ Rescoped from "explore its cloud providers": cloud providers need accounts
 small platform API from the parts this cluster already runs, and talks to an
 external API that is here: Gitea.
 
-Today `infrastructure/lib/crossplane` is off and stale (HelmRelease
+Today `apps/infra/crossplane` is off and stale (HelmRelease
 `v2beta1`, chart 1.11.3).
 
 ## Steps
@@ -17,9 +17,10 @@ Today `infrastructure/lib/crossplane` is off and stale (HelmRelease
 1. **Check first:** Crossplane chart 2.5.0 (latest stable on 2026-12-21);
    its v2 composes plain Kubernetes objects without a provider. The current
    provider-http (crossplane-contrib) and whether it fits Gitea's API.
-2. **Install:** upgrade `infrastructure/lib/crossplane` (HelmRelease `v2`,
+2. **Install:** upgrade `apps/infra/crossplane` (HelmRelease `v2`,
    exact pin, a composition function such as function-go-templating or
-   function-patch-and-transform), still commented like any Trial.
+   function-patch-and-transform), with its own Kustomization in
+   `envs/local/infrastructure.yaml`.
 3. **An `App` API:** an XRD and a Composition; an `App` (`image`,
    `replicas`, `port`) becomes a Deployment, a Service, an `HTTPRoute` on the
    Gateway `local`, and a blackbox `Probe` with its alert (observability 09).

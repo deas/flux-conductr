@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: acme
+resources:
+  - namespace.yaml
+  # - ../../infra/aws-credentials-sync
+  - release-podinfo.yaml
+  - podmonitor-podinfo.yaml
+  - release-loadtester.yaml
+  - metrictemplates-podinfo.yaml
+  - canary-podinfo.yaml
+  - probe-podinfo.yaml

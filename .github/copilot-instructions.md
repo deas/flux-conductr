@@ -9,23 +9,23 @@ to a local `kind` cluster bootstrapped by OpenTofu. See `AGENTS.md` and
 State is **declarative**: edit manifests, commit, let Flux reconcile. Do not
 `kubectl apply` to mutate cluster state except during bootstrap.
 
-Reconciliation chain: `flux-system` (created by the `FluxInstance` in
-`clusters/local/flux-system/flux-instance.yaml`)
-→ `infra-controllers` (`infrastructure/local/controllers`) → `infra-configs`
-(`infrastructure/local/configs`) and `apps` (`apps/local`). Flux syncs a branch
+Reconciliation: `flux-system` (created by the `FluxInstance` in
+`envs/local/flux-system/flux-instance.yaml`) creates one Kustomization per
+component (`envs/local/infrastructure.yaml`, `infra-*`) and app
+(`envs/local/apps.yaml`, `apps-*`), ordered by `dependsOn`. Flux syncs a branch
 directly (currently `wip`; update with `make set-gitops-rev`). `postBuild`
 substitution is on: write `${var:=default}`, and protect literal `${...}` with
 `kustomize.toolkit.fluxcd.io/substitute: disabled`.
 
 ## Layout
 
-- `clusters/local/` — the Flux entrypoint. `flux-system/` holds the Flux
+- `envs/local/` — the Flux entrypoint. `flux-system/` holds the Flux
   Operator, the `FluxInstance` (Flux's version, sync URL and branch) and the
   Git Server's `Receiver`.
-- `infrastructure/lib/<component>/` — building blocks; `infrastructure/common`
-  and `infrastructure/local` select them (`controllers` vs CRD-dependent
-  `configs`). Enable/disable by (un)commenting in `kustomization.yaml`.
-- `apps/` — the sample app podinfo with its Flagger canary, image automation.
+- `apps/infra/<component>/` — platform components; one is on when
+  `envs/local/infrastructure.yaml` has a Kustomization for it.
+- `apps/apps/<app>/` — the sample app podinfo with its Flagger canary, image
+  automation.
 - `modules/` — Terraform modules for tofu-controller (off).
 - `test/` — the Baseline check (Go): `make test` live, `make test-unit` offline.
 - `docs/plans/<slug>/` — Plans and Tickets (`docs/agents/issue-tracker.md`).

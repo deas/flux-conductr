@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The in-cluster Gitea (infrastructure/lib/gitea), the default Git Server.
+# The in-cluster Gitea (apps/infra/gitea), the default Git Server.
 #
 #   tools/gitea push   push the current branch there (tools/gitops-push),
 #                      creating the public repo on first use
@@ -84,7 +84,7 @@ ensure_push_hook() {
 }
 
 # Flux's notification-controller posts each sync result as a commit status
-# (clusters/local/flux-system/alert-gitea-status.yaml) with this token.
+# (envs/local/flux-system/alert-gitea-status.yaml) with this token.
 # Gitea shows a token only when it is made, so a missing Secret means a new one.
 ensure_status_token() {
   kc -n flux-system get secret "$status_token" >/dev/null 2>&1 && return

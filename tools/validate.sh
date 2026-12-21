@@ -48,15 +48,6 @@ done
 # Secrets are skipped: SOPS-encrypted ones carry a sops field by design.
 kubeconform_config=("-strict" "-ignore-missing-schemas" "-skip" "Secret" "-schema-location" "default" "-schema-location" "$schemas" "-verbose")
 
-echo "INFO - Validating clusters"
-find ./clusters -maxdepth 2 -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
-  do
-    kubeconform "${kubeconform_config[@]}" "${file}"
-    if [[ ${PIPESTATUS[0]} != 0 ]]; then
-      exit 1
-    fi
-done
-
 # mirror kustomize-controller build options
 kustomize_flags=("--load-restrictor=LoadRestrictionsNone")
 kustomize_config="kustomization.yaml"

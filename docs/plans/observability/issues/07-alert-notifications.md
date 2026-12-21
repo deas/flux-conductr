@@ -5,7 +5,7 @@ Blocked by: none
 
 Alerts reach nobody. Alertmanager has no receiver, and Flux's `Alert` and
 `Provider` are off; the only route,
-`infrastructure/lib/config/monitoring/alertmanagerconfig-global.yaml`, goes to
+`apps/infra/monitoring/alertmanagerconfig-global.yaml`, goes to
 Slack, which needs a webhook (an account). The README's goal "Fail early and
 loud (notifications)" is not met on a fresh clone.
 
@@ -22,9 +22,10 @@ loud (notifications)" is not met on a fresh clone.
   a minimal sink, so firing alerts are visible beyond Prometheus' UI.
 - Slack stays a Trial for whoever has a webhook.
 
-The comment in `infrastructure/lib/config/monitoring/kustomization.yaml`
+The comment in `apps/infra/monitoring/kustomization.yaml`
 about a CRD dry-run failure for `AlertmanagerConfig` is probably stale: the
-file is under `infra-configs`, which waits for the controllers. Check it.
+file is under `infra-monitoring`, which waits for `infra-observability`.
+Check it.
 
 ## Acceptance
 
@@ -38,7 +39,7 @@ file is under `infra-configs`, which waits for the controllers. Check it.
 2026-12-21 — Filed from the observability review.
 
 2026-12-21 — Flux → Gitea commit status done (`fa89e19`, `61dead2`):
-- `clusters/local/flux-system/alert-gitea-status.yaml`: `Provider` type
+- `envs/local/flux-system/alert-gitea-status.yaml`: `Provider` type
   `gitea` and an `Alert` on every Kustomization, `eventSeverity: info`, so
   success posts too. Each Kustomization is its own status context
   (`kustomization/<name>/<provider uid>`).

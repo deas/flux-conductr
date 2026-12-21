@@ -14,27 +14,27 @@ bootstrap.
 
 ## Repository layout
 
-- `clusters/local/` — the Flux entrypoint (`Kustomization`s pointing at
-  `infrastructure/` and `apps/`); the only cluster.
-  - `clusters/local/flux-system/` holds Flux itself (ADR 0002): the Flux
+- `envs/local/` — the Flux entrypoint for the only cluster (the layout
+  `argocd-conductr` and `ka0s` share): `infrastructure.yaml` and `apps.yaml`
+  hold one Flux `Kustomization` per component or app; `kustomization.yaml`
+  patches in what they share (source, prune, SOPS, `postBuild`).
+  - `envs/local/flux-system/` holds Flux itself (ADR 0002): the Flux
     Operator's `HelmRelease`, the `FluxInstance` (Flux's exact version, its
-    components, the sync URL and Tracked Branch) and the Git Server's
-    `Receiver`. OpenTofu applies the first two at bootstrap; then Flux
-    manages them. Change the branch and URL with `make set-gitops-rev` /
-    `make set-gitops-repo`; customizations go into
+    components, the sync URL and Tracked Branch), the Git Server's
+    `Receiver` and the commit-status `Alert`. OpenTofu applies the first two
+    at bootstrap; then Flux manages them. Change the branch and URL with
+    `make set-gitops-rev` / `make set-gitops-repo`; customizations go into
     `FluxInstance.spec.kustomize.patches`.
-- `infrastructure/lib/<component>/` — reusable building blocks (HelmRelease +
-  namespace + kustomization). `infrastructure/lib/sources/` holds every
-  `HelmRepository`/`GitRepository`, all in `flux-system`.
-- `infrastructure/common/{controllers,configs}` selects which `lib`
-  components are on; `infrastructure/local/{controllers,configs}` adds the
-  cluster specific parts. A component is enabled or disabled by
-  (un)commenting its line in these `kustomization.yaml` files.
-- `apps/base/`, `apps/local/` — the sample podinfo app (`acme`) with its
-  Flagger `Canary` (load tester, metric checks), its `Probe` and alert,
-  image update automation and metrics-server. Off parts
-  (Terraform CRs, Slack, the AWS secret store and credentials sync) stay
-  commented in their `kustomization.yaml`.
+- `apps/infra/<component>/` — one folder per platform component (HelmRelease
+  + namespace + kustomization). `apps/infra/sources/` holds every
+  `HelmRepository`/`GitRepository`, all in `flux-system`. A component is on
+  when `envs/local/infrastructure.yaml` lists a Kustomization for it; off
+  parts (Knative, Contour, Crossplane, MetalLB, …) have a folder and no
+  Kustomization.
+- `apps/apps/<app>/` — the sample podinfo app (`acme`) with its Flagger
+  `Canary` (load tester, metric checks), its `Probe` and alert, and
+  `flux-system` with its image update automation. Off parts (Terraform CRs,
+  Slack) stay commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be
   confused with `tf/`.
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -52,32 +52,37 @@ bootstrap.
 - `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
   Shared Component, Git Server, Tracked Branch, …). `docs/adr/` — decisions.
   `docs/plans/` — Plans and Tickets. `.github/workflows/` — CI.
-- `.sourceignore` limits what flux fetches to `apps/`, `clusters/`,
-  `infrastructure/`, `modules/` (minus `backend.tf`). New top-level
+- `.sourceignore` limits what flux fetches to `apps/`, `envs/`, `modules/`
+  (minus `backend.tf`). New top-level
   directories are invisible to flux unless added there.
 
 ## Reconciliation chain
 
-`flux-system` (created by the `FluxInstance`, path `./clusters/local`) → `infra-controllers` (`./infrastructure/local/controllers`,
-`wait: true`) → `infra-configs` (`./infrastructure/local/configs`) and `apps`
-(`./apps/local`), both `dependsOn: infra-controllers`.
+`flux-system` (created by the `FluxInstance`, path `./envs/local`) creates
+one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
+`infra-gitea`, `infra-observability`, `infra-metrics-server`,
+`infra-envoy-gateway`, `infra-flagger` → `infra-cilium` and
+`infra-monitoring` (after observability), `infra-gateway` (after Envoy
+Gateway) → `apps-acme` → `apps-flux-system`. A broken component keeps only
+itself and what depends on it from Ready.
 
-- Put things that need CRDs from a controller (CRs, `ServiceMonitor`s,
-  the Gateway and its routes, the Cilium release) under `configs`, not
-  `controllers`.
-- All three decrypt SOPS (`sops-gpg` secret, empty without the key) and run
-  `postBuild` substitution (`env`). Write `${var:=default}` for substituted
+- A component whose manifests need another's CRDs (`ServiceMonitor`s, the
+  Gateway and its routes, the Cilium release) `dependsOn` it, and the one it
+  depends on has `wait: true`.
+- Every Kustomization decrypts SOPS (`sops-gpg` secret, empty without the
+  key) and runs `postBuild` substitution (`env`), patched in by
+  `envs/local/kustomization.yaml`. Write `${var:=default}` for substituted
   values. Literal `${...}` in upstream manifests/dashboards must carry the
   annotation `kustomize.toolkit.fluxcd.io/substitute: disabled`, or flux
   mangles them.
 - Branches: Flux syncs the Tracked Branch `wip` (`FluxInstance`
   `spec.sync.ref`), and image automation checks out and pushes the same
-  branch on the Git Server (`apps/local/flux-system/automation-podinfo.yaml`);
+  branch on the Git Server (`apps/apps/flux-system/automation-podinfo.yaml`);
   `make set-gitops-rev` changes both.
 - OpenTofu reads what it installs at bootstrap from the files Flux manages
-  it from afterwards: cilium (`infrastructure/lib/config/cilium/release-cilium.yaml`),
-  the Flux Operator and the `FluxInstance` (`clusters/local/flux-system/`)
-  and Gitea (`infrastructure/lib/gitea/release-gitea.yaml`). Changes there
+  it from afterwards: cilium (`apps/infra/cilium/release-cilium.yaml`),
+  the Flux Operator and the `FluxInstance` (`envs/local/flux-system/`)
+  and Gitea (`apps/infra/gitea/release-gitea.yaml`). Changes there
   affect bootstrap as well as flux.
 - Shared Components (cilium, kube-prometheus-stack, metrics-server, Envoy
   Gateway, Gitea, the kind node image) stay at `argocd-conductr`'s exact
@@ -101,7 +106,7 @@ cloud-provider-kind and adds Gitea's push hook.
   URL). With Gitea, every apply pushes the current branch's **committed**
   state there first (`tools/gitea push`), so commit before `cluster-up` or
   `make gitea-push`.
-- The UIs are behind the Gateway (`infrastructure/lib/config/gateway`), one
+- The UIs are behind the Gateway (`apps/infra/gateway`), one
   listener per UI (Grafana, Hubble UI, Gitea, podinfo); `make cluster-urls`
   prints them with their logins. `tools/kind-ports` keeps
   only the NodePorts of off parts (30180 Loki); add or change one there, in its HelmRelease and in the README.

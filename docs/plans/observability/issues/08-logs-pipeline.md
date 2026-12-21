@@ -5,7 +5,7 @@ Blocked by: none
 
 There are no logs. Baseline 03 turned Loki and Promtail off ("logs come back
 with their own Ticket"); this is that Ticket. What is there is stale: the
-Loki chart at 4.8.0 (`infrastructure/lib/observability/release-loki.yaml`),
+Loki chart at 4.8.0 (`apps/infra/observability/release-loki.yaml`),
 and Promtail, which Grafana deprecated for Alloy. It also takes over 04:
 Kubernetes events as logs.
 

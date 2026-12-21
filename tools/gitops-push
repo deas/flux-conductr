@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Push the current branch to another Git Server, as the Tracked Branch Flux
-# syncs (named in clusters/local/flux-system/flux-instance.yaml, e.g. wip),
+# syncs (named in envs/local/flux-system/flux-instance.yaml, e.g. wip),
 # with the repo URLs rewritten to REPO_URL (the URL Flux reads). The rewrite
 # is committed in a temporary clone and force pushed, so it exists only on
 # that server: the checkout and GitHub keep their URLs. Only committed work
@@ -13,7 +13,7 @@ push_url=${1:?PUSH_URL (where to push) is required}
 repo_url=${2:?REPO_URL (what Flux reads) is required}
 repo_root=$(git rev-parse --show-toplevel)
 branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
-tracked=$(yq '.spec.sync.ref | sub("^refs/heads/", "")' "$repo_root/clusters/local/flux-system/flux-instance.yaml")
+tracked=$(yq '.spec.sync.ref | sub("^refs/heads/", "")' "$repo_root/envs/local/flux-system/flux-instance.yaml")
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 

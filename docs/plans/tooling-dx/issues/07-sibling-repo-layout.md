@@ -1,6 +1,6 @@
 # 07 — Consider argocd-conductr's repo layout
 
-Status: needs-triage
+Status: claimed @claude
 Blocked by: none
 
 Consider moving to the layout `argocd-conductr` uses and `ka0s`, the chaos

@@ -4,8 +4,8 @@
 locals {
   repo_root = abspath("${path.module}/..")
 
-  cilium_release = yamldecode(file("${local.repo_root}/infrastructure/lib/config/cilium/release-cilium.yaml")).spec
-  cilium_repo    = yamldecode(file("${local.repo_root}/infrastructure/lib/sources/cilium.yaml")).spec.url
+  cilium_release = yamldecode(file("${local.repo_root}/apps/infra/cilium/release-cilium.yaml")).spec
+  cilium_repo    = yamldecode(file("${local.repo_root}/apps/infra/sources/cilium.yaml")).spec.url
   cilium_values = [
     yamlencode(local.cilium_release.values),
     # No ServiceMonitor CRDs and no monitoring namespace yet at bootstrap
@@ -20,14 +20,14 @@ locals {
     })
   ]
 
-  flux_operator_docs = [for d in split("\n---\n", file("${local.repo_root}/clusters/local/flux-system/flux-operator.yaml")) : yamldecode(d)]
+  flux_operator_docs = [for d in split("\n---\n", file("${local.repo_root}/envs/local/flux-system/flux-operator.yaml")) : yamldecode(d)]
   flux_operator_url  = one([for d in local.flux_operator_docs : d.spec.url if d.kind == "OCIRepository"])
   flux_operator_tag  = one([for d in local.flux_operator_docs : d.spec.ref.tag if d.kind == "OCIRepository"])
 
-  flux_instance = yamldecode(file("${local.repo_root}/clusters/local/flux-system/flux-instance.yaml"))
+  flux_instance = yamldecode(file("${local.repo_root}/envs/local/flux-system/flux-instance.yaml"))
 
-  gitea_release = yamldecode(file("${local.repo_root}/infrastructure/lib/gitea/release-gitea.yaml")).spec
-  gitea_repo    = yamldecode(file("${local.repo_root}/infrastructure/lib/sources/gitea.yaml")).spec.url
+  gitea_release = yamldecode(file("${local.repo_root}/apps/infra/gitea/release-gitea.yaml")).spec
+  gitea_repo    = yamldecode(file("${local.repo_root}/apps/infra/sources/gitea.yaml")).spec.url
   gitea_enabled = var.git_server == "gitea"
 
   gitops_repo_url = (
@@ -157,7 +157,7 @@ resource "helm_release" "flux_operator" {
   namespace        = "flux-system"
   create_namespace = true
   depends_on       = [helm_release.cilium]
-  # Flux upgrades it from clusters/local/flux-system/flux-operator.yaml and
+  # Flux upgrades it from envs/local/flux-system/flux-operator.yaml and
   # records the chart's OCI digest in the version (0.65.0+<digest>).
   lifecycle {
     ignore_changes = [version]
