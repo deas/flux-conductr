@@ -73,5 +73,4 @@ Triaged on 2026-12-21; each Ticket holds its own status and decisions.
 
 Ready for an agent: auth-security [03 Kyverno spike](./plans/auth-security/issues/03-kyverno.md),
 trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
-ci-testing [02 Baseline in CI](./plans/ci-testing/issues/02-gha-quality-gates.md),
 promotion-gitops [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md).
