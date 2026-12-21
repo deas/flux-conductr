@@ -58,7 +58,7 @@ The `local` cluster (`clusters/local`) is the one that is actively maintained. A
 Its **Core Components**:
 
 - Flux, installed and upgraded by the [Flux Operator](https://fluxcd.control-plane.io/operator/) from a `FluxInstance` in git ([ADR 0002](./docs/adr/0002-flux-operator-instead-of-bootstrap.md))
-- Gitea, the in-cluster Git Server Flux syncs from by default, with a push hook (Flux `Receiver`)
+- Gitea, the in-cluster Git Server Flux syncs from by default, with a push hook (Flux `Receiver`); Flux posts each sync result back to it as a commit status, so a failing commit is marked red
 - Cilium (CNI, kube-proxy replacement, Hubble UI). OpenTofu installs it at bootstrap, then Flux takes it over.
 - Envoy Gateway: the cluster's one Gateway, its LoadBalancer IP from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind) on the host
 - Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards, and the Gateway's per-route metrics
@@ -74,7 +74,7 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 
 - Knative (operator, Serving with Contour, Eventing): `infrastructure/lib/knative`, `infrastructure/lib/knative-contour`
 - Loki/Promtail, Kubernetes Event Exporter: `infrastructure/lib/observability`
-- Alerting/Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook
+- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
 - Contour, Crossplane, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo

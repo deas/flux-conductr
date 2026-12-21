@@ -161,7 +161,8 @@ Never commit plaintext secrets, private keys, `tf/terraform.tfvars` or tofu
 state. Nothing enabled is encrypted, so the cluster needs no key; the
 `sops-gpg` Secret is empty without `keys/flux-conductr-priv.asc`. Secrets
 the cluster needs at bootstrap (the Receiver token, Gitea's write access for
-image automation) are created by OpenTofu, not committed. Gitea's admin
+image automation, Flux's commit-status token `tools/gitea status-token`) are
+created by OpenTofu, not committed. Gitea's admin
 login is the chart's public default (`tools/gitea login`), a local throwaway.
 
 ## Coding principles

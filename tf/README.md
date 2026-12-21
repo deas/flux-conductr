@@ -7,7 +7,8 @@ Flux takes over afterwards, each read from the file Flux manages it from:
 Cilium (`../infrastructure/lib/config/cilium/release-cilium.yaml`), the Flux
 Operator (`../clusters/local/flux-system/flux-operator.yaml`), Gitea
 (`../infrastructure/lib/gitea/release-gitea.yaml`, with `git_server = "gitea"`)
-and, after pushing the current branch to Gitea (`../tools/gitea push`), the
+and, after pushing the current branch to Gitea (`../tools/gitea push`) and
+giving Flux a token to post commit statuses (`../tools/gitea status-token`), the
 `FluxInstance` (`../clusters/local/flux-system/flux-instance.yaml`, its sync
 URL set to the chosen Git Server). See ADR 0002.
 

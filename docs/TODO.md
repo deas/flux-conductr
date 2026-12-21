@@ -20,6 +20,10 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
       is not Ready and the Baseline is not met. A deploy key Secret, or
       automation off for GitHub?
+- [ ] Every `make -C tf apply` upgrades the Flux Operator release in place:
+      Flux reinstalls it as `0.65.0+<digest>`, OpenTofu pins `0.65.0`. No
+      harm, but a standing diff (e.g. `ignore_changes`, or let OpenTofu stop
+      managing it once Flux has).
 - [ ] A Flux UI to replace the retired Weave GitOps: the Flux Operator
       0.65.0 already serves its [web UI](https://fluxoperator.dev/web-ui/)
       (chart default `web.enabled: true`, `svc/flux-operator` port 9080).
