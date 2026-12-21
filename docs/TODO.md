@@ -36,6 +36,13 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       mesh identity (mTLS, L7 authz), east-west traffic control or tracing
       without instrumenting apps, that is a new Experiment, e.g. Istio
       ambient beside Cilium, plus OpenTelemetry and Tempo for traces.
+      Kiali's HTTP view is [observability 05](./plans/observability/issues/05-hubble-l7-metrics.md);
+      tracing is [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md).
+- [ ] Tracing is shared with `argocd-conductr`'s
+      [observability 04](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md):
+      decide Tempo (a Shared Component then) vs the Aspire dashboard
+      together, and move [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md)
+      and 04 as one.
 
 Cold starts and images:
 
@@ -61,7 +68,8 @@ decisions.
   [02 host access](./plans/networking/issues/02-host-access-secrets-auth.md)
 - observability: [01 Flux dashboard](./plans/observability/issues/01-flux-dashboard.md),
   [02 Flux monitoring](./plans/observability/issues/02-flux-monitoring.md) (done in baseline 04),
-  [04 event exporter](./plans/observability/issues/04-event-exporter.md)
+  [04 event exporter](./plans/observability/issues/04-event-exporter.md),
+  [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (`ready-for-human`, with the sibling's 04)
 - promotion-gitops: [01 Flagger demo](./plans/promotion-gitops/issues/01-flagger-demo.md) (canary part: baseline 06),
   [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md)
 - tooling-dx: [02 naming](./plans/tooling-dx/issues/02-naming.md),
