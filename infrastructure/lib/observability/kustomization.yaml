@@ -4,6 +4,7 @@ namespace: monitoring
 resources:
   - namespace.yaml
   - release-kube-prometheus.yaml
+  - release-blackbox-exporter.yaml
   # - secret-slack-ops-test.yaml # Slack needs a webhook
   # - release-loki.yaml # logs come back with their own Ticket
   # - release-promtail.yaml
