@@ -1,5 +1,10 @@
 output "cluster" {
-  value = kind_cluster.default
+  value       = [kind_cluster.default]
+  description = "The kind cluster (a list, as tools read it)"
+  sensitive   = true
+}
 
-  description = "Object describing the whole created project"
+output "gitops_repo_url" {
+  value       = local.gitops_repo_url
+  description = "The URL Flux syncs from"
 }

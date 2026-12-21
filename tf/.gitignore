@@ -48,3 +48,6 @@ flux-conductr-config
 # Host ports kept per checkout (tools/host-port): never fixed, never shared.
 .port-*
 .registry-port
+
+# Pull-through cache hosts.toml files (registry_mirrors), per machine
+.registry-mirrors/

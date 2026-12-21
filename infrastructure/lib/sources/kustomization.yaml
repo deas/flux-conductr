@@ -4,6 +4,7 @@ namespace: flux-system
 resources:
   - bitnami.yaml
   - cilium.yaml
+  - gitea.yaml
   - traefik.yaml
   - secrets-store-csi-driver.yaml
   - external-secrets.yaml

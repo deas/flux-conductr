@@ -1,10 +1,13 @@
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+# OpenTofu installs cilium at bootstrap from this chart, version and values
+# (tf/main.tf), then Flux manages it. The version is a Shared Component: keep
+# it at argocd-conductr's.
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: cilium #-observability
+  name: cilium
   namespace: kube-system
 spec:
-  releaseName: cilium # -observability
+  releaseName: cilium
   chart:
     spec:
       chart: cilium
@@ -12,46 +15,16 @@ spec:
         kind: HelmRepository
         name: cilium
         namespace: flux-system
-      version: "1.13.1"
+      version: "1.20.6"
   interval: 5m
   install:
     remediation:
       retries: 3
   values:
-    # rbac:
-    #   create: false
-    # serviceAccounts:
-    #   cilium:
-    #     create: false
-    #   etcd:
-    #     create: false
-    #   operator:
-    #     create: false
-    #   preflight:
-    #     create: false
-    #   relay:
-    #     create: true
-    #   ui:
-    #     create: true
-    #   clustermeshApiserver:
-    #     create: false
-    #   clustermeshcertgen:
-    #     create: false
-    #   hubblecertgen:
-    #     create: false
-    # 
-    # agent: false
-    # 
-    # cni:
-    #   install: false
-    
-    #endpointStatus:
-    #  enabled: false
-    
     hubble:
       enabled: true
       metrics:
-        enabled: [ dns:query;ignoreAAAA, drop, tcp, flow, icmp, http ]
+        enabled: [dns:query;ignoreAAAA, drop, tcp, flow, icmp, http]
         serviceMonitor:
           enabled: true
           labels:
@@ -72,27 +45,18 @@ spec:
         service:
           type: NodePort
           nodePort: 30580
-
-    # # -- Configure the eBPF-based ip-masq-agent
-    # ipMasqAgent:
-    #   enabled: false
-    # # the config of nonMasqueradeCIDRs
-    # # config:
-    #   # nonMasqueradeCIDRs: []
-    #   # masqLinkLocal: false
-    # 
-    # # iptablesLockTimeout defines the iptables "--wait" option when invoked from Cilium.
-    # # iptablesLockTimeout: "5s"
-    # 
-    # ipv4:
-    #   # -- Enable IPv4 support.
-    #   enabled: false
-    # 
-    # ipv6:
-    #   # -- Enable IPv6 support.
-    #   enabled: false
-    
     operator:
-      # -- Enable the cilium-operator component (required).
       enabled: true
       replicas: 1
+    ipam:
+      mode: kubernetes # https://docs.cilium.io/en/latest/installation/kind/
+    # kind runs without kube-proxy (tf/main.tf): cilium serves Services itself
+    # and reaches the API server at the node name OpenTofu writes into the
+    # cilium-k8s-service ConfigMap.
+    kubeProxyReplacement: true
+    k8sServiceHostRef:
+      name: cilium-k8s-service
+      key: host
+    k8sServicePort: 6443
+    # kube-proxy's healthz port: cloud-provider-kind's load balancers probe it
+    kubeProxyReplacementHealthzBindAddr: "0.0.0.0:10256"

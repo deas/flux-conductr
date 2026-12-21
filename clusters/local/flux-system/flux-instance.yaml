@@ -1,0 +1,29 @@
+# Flux itself (ADR 0002). OpenTofu applies this file at bootstrap, with
+# spec.sync.url set to the chosen Git Server; from then on Flux manages it.
+# tools/gitops-push rewrites spec.sync.url on the Git Server's copy only.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.10.2"
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+    - image-reflector-controller
+    - image-automation-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+    domain: cluster.local
+  sync:
+    kind: GitRepository
+    url: https://github.com/deas/flux-conductr.git
+    ref: refs/heads/wip
+    path: clusters/local
+    interval: 1m

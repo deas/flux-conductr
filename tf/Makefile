@@ -87,11 +87,6 @@ quick-destroy: ## Quick destruction: remove this workspace's kind nodes, then fo
 	{ $(KIND_NODES); } | xargs -r docker rm -f
 	tofu state list | cut -f 1 -d '[' | sort | uniq | xargs -r tofu state rm
 
-.PHONY: flux-destroy
-flux-destroy: ## Only destroy flux module (TODO: broken)
-	@ports=$$(../tools/kind-ports) && \
-	TF_LOG=$(TF_LOG) tofu apply -destroy -target=module.flux -var-file=$(TFVARS) -var "extra_port_mappings=$$ports" -auto-approve
-
 .PHONY: docker-update-restart
 docker-update-restart: ## Update Docker Restart Policy of this workspace's kind nodes
 	{ $(KIND_NODES); } | xargs -r docker update --restart=$(DOCKER_RESTART)

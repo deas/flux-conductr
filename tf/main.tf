@@ -1,240 +1,227 @@
-# https://github.com/hashicorp/terraform/issues/28580#issuecomment-831263879
-terraform {
-  required_version = ">= 1.2"
+# Bootstrap: the kind cluster, then cilium (no CNI without it), the Flux
+# Operator, the Git Server and a FluxInstance (ADR 0002). Each is read from the
+# file Flux manages it from afterwards, so tofu and Flux install the same.
+locals {
+  repo_root = abspath("${path.module}/..")
 
-  required_providers {
-    kind = {
-      source  = "tehcyx/kind"
-      version = ">= 0.0.17"
-    }
-    /*
-    github = {
-      source  = "integrations/github"
-      version = ">= 4.5.2"
-    }*/
-    kubernetes = {
-      source  = "hashicorp/kubernetes"
-      version = ">= 2.0.2"
-    }
-    helm = {
-      source  = "hashicorp/helm"
-      version = ">= 2.7.1"
-    }
-    kubectl = {
-      source  = "gavinbunney/kubectl"
-      version = ">= 1.10.0"
-    }
-    kustomization = {
-      source  = "kbst/kustomization"
-      version = ">= 0.9.2"
-    }
+  cilium_release = yamldecode(file("${local.repo_root}/infrastructure/lib/config/cilium/release-cilium.yaml")).spec
+  cilium_repo    = yamldecode(file("${local.repo_root}/infrastructure/lib/sources/cilium.yaml")).spec.url
+  cilium_values = [
+    yamlencode(local.cilium_release.values),
+    # No ServiceMonitor CRDs and no monitoring namespace yet at bootstrap
+    yamlencode({
+      hubble = {
+        metrics = {
+          dashboards     = { enabled = false }
+          serviceMonitor = { enabled = false }
+        }
+        relay = { prometheus = { serviceMonitor = { enabled = false } } }
+      }
+    })
+  ]
 
-    http = {
-      source  = "hashicorp/http"
-      version = ">= 3.2.0"
-    }
-    /* flux = {
-      source  = "fluxcd/flux"
-      version = ">= 0.0.13"
-    }
-    tls = {
-      source  = "hashicorp/tls"
-      version = "3.1.0"
-    }*/
-  }
+  flux_operator_docs = [for d in split("\n---\n", file("${local.repo_root}/clusters/local/flux-system/flux-operator.yaml")) : yamldecode(d)]
+  flux_operator_url  = one([for d in local.flux_operator_docs : d.spec.url if d.kind == "OCIRepository"])
+  flux_operator_tag  = one([for d in local.flux_operator_docs : d.spec.ref.tag if d.kind == "OCIRepository"])
+
+  flux_instance = yamldecode(file("${local.repo_root}/clusters/local/flux-system/flux-instance.yaml"))
+
+  gitea_release = yamldecode(file("${local.repo_root}/infrastructure/lib/gitea/release-gitea.yaml")).spec
+  gitea_repo    = yamldecode(file("${local.repo_root}/infrastructure/lib/sources/gitea.yaml")).spec.url
+  gitea_enabled = var.git_server == "gitea"
+
+  gitops_repo_url = (
+    local.gitea_enabled ? "http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/flux-conductr.git" :
+    var.git_server == "github" ? local.flux_instance.spec.sync.url :
+    var.git_server
+  )
 }
 
+# kubeadm binds control-plane metrics to 127.0.0.1; Prometheus needs them on
+# the node IP or its TargetDown alerts fire forever (kubeadm v1beta3 maps).
 locals {
-  additional_keys = zipmap(
-    keys(var.additional_keys),
-    [for secret in values(var.additional_keys) :
-      zipmap(
-        keys(secret),
-      [for path in values(secret) : file(path)])
-  ])
-  # TODO: Whoa! The ultimate mess. Can we do better?
-  cilium_spec         = try(yamldecode(file(var.cilium_helmrelease_path))["spec"], null)
-  cilium_version      = try(local.cilium_spec["chart"]["spec"]["version"], null)
-  cilium_release_name = try(local.cilium_spec["releaseName"], null)
-  cilium_values = try(yamlencode(merge(
-    local.cilium_spec["values"],
-    {
-      "hubble" = {
-        "metrics" = { "serviceMonitor" = { "enabled" = false } },
-        "relay"   = { "prometheus" = { "serviceMonitor" = { "enabled" = false } } }
-      }
-    }
-  )), null)
-  # We want kind to fully play with kube-prometheus
-  kubeadmin_patches = compact([<<EOF
-kind: ClusterConfiguration
-# configure controller-manager bind address
-controllerManager:
-  extraArgs:
-    bind-address: 0.0.0.0 #Disable localhost binding
-#    secure-port: "0"      #Disable the https 
-#    port: "10257"         #Enable http on port 10257
-# configure etcd metrics listen address
-etcd:
-  local:
-    extraArgs:
-      listen-metrics-urls: http://0.0.0.0:2381
-# configure scheduler bind address
-scheduler:
-  extraArgs:
-    bind-address: 0.0.0.0  #Disable localhost binding
-#    secure-port: "0"       #Disable the https
-#    port: "10259"          #Enable http on port 10259
-EOF
-    ,
-    <<EOF
-kind: KubeProxyConfiguration
-# configure proxy metrics bind address
-metricsBindAddress: 0.0.0.0
-EOF
-  ])
+  control_plane_metrics_patches = [
+    <<-EOF
+    kind: ClusterConfiguration
+    controllerManager:
+      extraArgs:
+        bind-address: "0.0.0.0"
+    scheduler:
+      extraArgs:
+        bind-address: "0.0.0.0"
+    etcd:
+      local:
+        extraArgs:
+          listen-metrics-urls: "http://0.0.0.0:2381"
+    EOF
+  ]
+}
+
+# Pull-through caches: containerd reads one hosts.toml per registry from
+# certs.d, which the node mounts from tf/.registry-mirrors (gitignored).
+locals {
+  registry_mirrors_dir = abspath("${path.module}/.registry-mirrors")
+  registry_upstreams   = { "docker.io" = "https://registry-1.docker.io" }
+  registry_mirror_patches = length(var.registry_mirrors) == 0 ? [] : [
+    <<-EOF
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"
+    EOF
+  ]
+  registry_mirror_mounts = length(var.registry_mirrors) == 0 ? [] : [{
+    container_path = "/etc/containerd/certs.d"
+    host_path      = local.registry_mirrors_dir
+  }]
+}
+
+resource "local_file" "registry_mirror" {
+  for_each        = var.registry_mirrors
+  filename        = "${local.registry_mirrors_dir}/${each.key}/hosts.toml"
+  file_permission = "0644"
+  content         = <<-EOF
+    server = "${lookup(local.registry_upstreams, each.key, "https://${each.key}")}"
+
+    [host."${each.value}"]
+      capabilities = ["pull", "resolve"]
+    EOF
 }
 
 resource "kind_cluster" "default" {
   name           = var.kind_cluster_name
-  count          = var.kind_cluster_name == null ? 0 : 1
-  wait_for_ready = false # true # false likely needed for cilium bootstrap
+  wait_for_ready = false # no CNI until cilium
+  depends_on     = [local_file.registry_mirror]
   kind_config {
     kind                      = "Cluster"
     api_version               = "kind.x-k8s.io/v1alpha4"
-    containerd_config_patches = var.containerd_config_patches
+    containerd_config_patches = concat(local.registry_mirror_patches, var.containerd_config_patches)
     node {
-      role  = "control-plane"
-      image = var.kind_cluster_image
+      role                   = "control-plane"
+      image                  = var.kind_cluster_image
+      kubeadm_config_patches = local.control_plane_metrics_patches
       dynamic "extra_mounts" {
-        for_each = var.extra_mounts
+        for_each = concat(local.registry_mirror_mounts, var.extra_mounts)
         content {
           container_path = extra_mounts.value["container_path"]
           host_path      = extra_mounts.value["host_path"]
         }
       }
-      # Does NOT work with metallb loadbalancers consuming IPs from Docker IPAM. Only with kind container IP
-      # The default range is indeed 30000-32767 but it can be changed by setting the --service-node-port-range 
       dynamic "extra_port_mappings" {
         for_each = var.extra_port_mappings
         content {
           container_port = extra_port_mappings.value["container_port"]
           host_port      = extra_port_mappings.value["host_port"]
         }
-        # optional: set the bind address on the host
-        # 0.0.0.0 is the current default
-        # listen_address = "127.0.0.1"
-        # optional: set the protocol to one of TCP, UDP, SCTP.
-        # TCP is the default
-        # protocol =  "TCP"
       }
-      kubeadm_config_patches = local.kubeadmin_patches
     }
-
-    #node {
-    #  role = "worker"
-    #  image = "kindest/node:v1.19.1"
-    #}
-    # Guess this will work as the creation changes to context?
-
     networking {
-      disable_default_cni = var.cilium_helmrelease_path != null                       # do not install kindnet for cilium
-      kube_proxy_mode     = var.cilium_helmrelease_path != null ? "none" : "iptables" # do not run kube-proxy for cilium
+      disable_default_cni = true   # cilium instead of kindnet
+      kube_proxy_mode     = "none" # cilium replaces it
     }
-
   }
-  // TODO: Should be covered by wait_for_ready?
-  provisioner "local-exec" {
-    command = "kubectl -n kube-system wait --timeout=180s --for=condition=ready pod -l tier=control-plane"
-  }
-}
-
-data "http" "metallb_native" {
-  count = var.metallb ? 1 : 0
-  url   = "https://raw.githubusercontent.com/metallb/metallb/v0.13.7/config/manifests/metallb-native.yaml"
-}
-
-module "metallb_config" {
-  count  = var.metallb ? 1 : 0
-  source = "github.com/deas/terraform-modules//kind-metallb?ref=main"
-}
-
-module "metallb" {
-  count  = var.metallb ? 1 : 0
-  source = "github.com/deas/terraform-modules//metallb?ref=main"
-  # source           = "../../terraform-modules/metallb"
-  install_manifest = data.http.metallb_native[0].response_body
-  config_manifest  = module.metallb_config[0].manifest
 }
 
 # Be careful with this module. It will patch coredns configmap ;)
 module "coredns" {
-  # version
-  # source          = "../../terraform-modules/coredns"
-  source = "github.com/deas/terraform-modules//coredns?ref=main"
+  source = "github.com/deas/terraform-modules//coredns?ref=381857f23ebe471ae34c158ef31382ff58fd1d40"
   hosts  = var.dns_hosts
   count  = var.dns_hosts != null ? 1 : 0
-  providers = {
-    kubectl = kubectl
+}
+
+# Without kube-proxy, cilium reaches the API server at the control-plane node,
+# whose name is per cluster; the cilium values point at this ConfigMap.
+resource "kubernetes_config_map_v1" "cilium_k8s_service" {
+  metadata {
+    name      = "cilium-k8s-service"
+    namespace = "kube-system"
+  }
+  data = {
+    host = "${var.kind_cluster_name}-control-plane"
   }
 }
 
-# Bare minimum to get CNI up here (Won't work via flux)
 resource "helm_release" "cilium" {
-  count      = var.cilium_helmrelease_path != null ? 1 : 0 # var.cilium_version != null ? 1 : 0
-  name       = local.cilium_release_name
-  repository = "https://helm.cilium.io"
+  name       = local.cilium_release.releaseName
+  repository = local.cilium_repo
   chart      = "cilium"
-  version    = local.cilium_version # var.cilium_version
+  version    = local.cilium_release.chart.spec.version
   namespace  = "kube-system"
-  values     = [local.cilium_values]
-  # file("../infrastructure/lib/config/cilium/values-cilium.yaml")]
-  # values     = [file("cilium-values.yaml")]
+  values     = local.cilium_values
+  depends_on = [kubernetes_config_map_v1.cilium_k8s_service]
 }
 
-module "flux" {
-  # TODO: Replace kubectl with kustomize in the flux module
-  source = "github.com/deas/terraform-modules//flux?ref=main"
-  # source    = "../../terraform-modules/flux"
-  namespace = "flux-system"
-  # bootstrap_manifest = try(file(var.bootstrap_path), null)
-  kustomization_path = var.flux_kustomization_path
-  tls_key = {
-    private = file(var.id_rsa_fluxbot_ro_path)
-    public  = file(var.id_rsa_fluxbot_ro_pub_path)
+resource "helm_release" "flux_operator" {
+  name             = "flux-operator"
+  repository       = dirname(local.flux_operator_url)
+  chart            = basename(local.flux_operator_url)
+  version          = local.flux_operator_tag
+  namespace        = "flux-system"
+  create_namespace = true
+  depends_on       = [helm_release.cilium]
+}
+
+resource "kubernetes_secret_v1" "sops_gpg" {
+  count = fileexists(var.sops_gpg_key_path) ? 1 : 0
+  metadata {
+    name      = "sops-gpg"
+    namespace = "flux-system"
   }
-  additional_keys = local.additional_keys
-  #tls_key = {
-  #  private = module.secrets.secret["id-rsa-fluxbot-ro"].secret_data
-  #  public  = module.secrets.secret["id-rsa-fluxbot-ro-pub"].secret_data
-  #}
-  #additional_keys = {
-  #  sops-gpg = {
-  #    "sops.asc" = module.secrets.secret["sops-gpg"].secret_data
-  #  }
-  #}
-  providers = {
-    kubernetes    = kubernetes
-    kubectl       = kubectl
-    kustomization = kustomization
+  data = {
+    "sops.asc" = file(var.sops_gpg_key_path)
   }
+  depends_on = [helm_release.flux_operator]
 }
 
-/*
-module "secrets" {
-  source = "../../../google-secrets"
-  gcp_credentials = var.gcp_secrets_credentials
-  project_id      = var.gcp_secrets_project_id
-  secrets         = var.flux_secrets
+resource "random_password" "gitea_receiver_token" {
+  length  = 32
+  special = false
 }
-*/
 
-# Ugly git submodule workaround
-#module "flux-manifests" {
-#  source = "git::https://github.com/.../foo-deployment.git//clusters/test/flux-system"
-#}
+resource "kubernetes_secret_v1" "gitea_receiver_token" {
+  metadata {
+    name      = "gitea-receiver-token"
+    namespace = "flux-system"
+  }
+  data = {
+    token = random_password.gitea_receiver_token.result
+  }
+  depends_on = [helm_release.flux_operator]
+}
 
-#data "flux_install" "main" {
-#  # count       = var.github_init ? 1 : 0
-#  target_path = var.target_path
-#}
+resource "helm_release" "gitea" {
+  count            = local.gitea_enabled ? 1 : 0
+  name             = local.gitea_release.releaseName
+  repository       = local.gitea_repo
+  chart            = "gitea"
+  version          = local.gitea_release.chart.spec.version
+  namespace        = "gitea"
+  create_namespace = true
+  values           = [yamlencode(local.gitea_release.values)]
+  depends_on       = [helm_release.cilium]
+}
+
+# Flux's first sync reads the Git Server, so the current branch goes there
+# first; every apply pushes it again.
+resource "terraform_data" "gitea_push" {
+  count            = local.gitea_enabled ? 1 : 0
+  triggers_replace = [timestamp()]
+  provisioner "local-exec" {
+    command = "${local.repo_root}/tools/gitea push"
+    environment = {
+      KIND_CLUSTER = var.kind_cluster_name
+    }
+  }
+  depends_on = [helm_release.gitea]
+}
+
+resource "kubectl_manifest" "flux_instance" {
+  yaml_body = yamlencode(merge(local.flux_instance, {
+    spec = merge(local.flux_instance.spec, {
+      sync = merge(local.flux_instance.spec.sync, { url = local.gitops_repo_url })
+    })
+  }))
+  depends_on = [
+    helm_release.flux_operator,
+    kubernetes_secret_v1.sops_gpg,
+    terraform_data.gitea_push,
+  ]
+}

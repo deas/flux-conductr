@@ -1,5 +1,8 @@
 KUBECTL=kubectl
 SSH_PUB_KEY=keys/id_rsa-flux-conductr.pub
+# The Git Server Flux syncs from: gitea (in-cluster, the default), github, or a repo URL
+GIT_SERVER ?= gitea
+FLUX_INSTANCE=clusters/local/flux-system/flux-instance.yaml
 
 .DEFAULT_GOAL := help
 
@@ -23,8 +26,9 @@ target:
 # the underlying `apply`/`quick-destroy` engine.
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the local kind cluster - the usual entrypoint
-	cd tf && tofu workspace select default && $(MAKE) apply
+cluster-up: ## Bring up the local kind cluster, reading GIT_SERVER (gitea by default, github or a repo URL)
+	cd tf && tofu workspace select default && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply
+	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
 
 .PHONY: cluster-down
 cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)
@@ -34,11 +38,15 @@ cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state
 cluster-urls: ## Show the host URLs of the published services
 	@$(MAKE) -s -C tf urls
 
-##@ Bootstrap - existing cluster (no OpenTofu)
+##@ Git Server
 
-.PHONY: flux-bootstrap
-flux-bootstrap: ## flux bootstrap github into the current kube context (settings in tools/flux-env.sh, needs GITHUB_TOKEN)
-	./tools/flux-bootstrap.sh
+.PHONY: gitea-push
+gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it (the fast loop)
+	tools/gitea push
+
+.PHONY: gitops-push
+gitops-push: ## Push the current branch to PUSH_URL, URLs rewritten to read REPO_URL (another Git Server)
+	tools/gitops-push "$(PUSH_URL)" "$(REPO_URL)"
 
 ##@ Flux operations
 
@@ -71,14 +79,14 @@ lint: ## Lint opentofu
 ##@ GitOps repo settings
 
 .PHONY: set-gitops-rev
-set-gitops-rev: ## Set the branch flux syncs (gotk-sync.yaml) to REV - defaults to current
+set-gitops-rev: ## Set the Tracked Branch flux syncs (flux-instance.yaml) to REV - defaults to current
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
-	find clusters -name gotk-sync.yaml | while read f ; do sed -i "s/^    branch: .*/    branch: $${rev}/" "$${f}"; done
+	yq -i ".spec.sync.ref = \"refs/heads/$${rev}\"" $(FLUX_INSTANCE)
 
 .PHONY: set-gitops-repo
-set-gitops-repo: ## Set gitops repo to NEW_URL
+set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
-	old_url=$$(grep 'url:' clusters/local/flux-system/gotk-sync.yaml | sed -e s,'.*url: ',,g); grep -rl --include='*.yaml' "$${old_url}" clusters infrastructure apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
+	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" clusters infrastructure apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
 ##@ Keys & secrets
 
