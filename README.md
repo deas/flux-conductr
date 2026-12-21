@@ -106,8 +106,8 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 
 1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
 2. `infra-sources` (`apps/infra/sources`)
-3. `infra-gitea`, `infra-observability`, `infra-metrics-server`, `infra-envoy-gateway`, `infra-flagger`
-4. `infra-cilium` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
+3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
+4. `infra-cilium`, `infra-metrics-server` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
 5. `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).

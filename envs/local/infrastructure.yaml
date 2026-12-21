@@ -38,8 +38,9 @@ metadata:
   name: infra-metrics-server
   namespace: flux-system
 spec:
+  # Its namespace, monitoring, comes with kube-prometheus-stack.
   dependsOn:
-    - name: infra-sources
+    - name: infra-observability
   path: ./apps/infra/metrics-server
   wait: true
 ---

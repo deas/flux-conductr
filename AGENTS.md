@@ -60,9 +60,9 @@ bootstrap.
 
 `flux-system` (created by the `FluxInstance`, path `./envs/local`) creates
 one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
-`infra-gitea`, `infra-observability`, `infra-metrics-server`,
-`infra-envoy-gateway`, `infra-flagger` → `infra-cilium` and
-`infra-monitoring` (after observability), `infra-gateway` (after Envoy
+`infra-gitea`, `infra-observability`,
+`infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`
+and `infra-monitoring` (after observability), `infra-gateway` (after Envoy
 Gateway) → `apps-acme` → `apps-flux-system`. A broken component keeps only
 itself and what depends on it from Ready.
 
