@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unpinned
+spec:
+  selector:
+    matchLabels: {app: unpinned}
+  template:
+    metadata:
+      labels: {app: unpinned}
+    spec:
+      containers:
+        - name: web
+          image: nginx:latest

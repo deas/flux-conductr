@@ -10,3 +10,4 @@ resources:
   - metrictemplates-podinfo.yaml
   - canary-podinfo.yaml
   - probe-podinfo.yaml
+  - deployment-unpinned.yaml
