@@ -63,10 +63,10 @@ find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' fil
     fi
 done
 
-# The Kyverno Deny policies (apps/infra/kyverno-policies, a Trial) against
-# the plain manifests Flux applies into namespaces: the apps, and each
-# tenant's own sync into its targetNamespace, as Gitea's copy has them. Manifests a HelmRelease renders
-# are only checked in the cluster.
+# The Kyverno Deny ValidatingPolicies (apps/infra/kyverno-policies, a Trial)
+# against the plain manifests Flux applies into namespaces, as Gitea's copy
+# has them: the apps, and each tenant's own sync into its targetNamespace.
+# Only the cluster checks what a HelmRelease renders and image signatures.
 policies_dir=apps/infra/kyverno-policies
 kyverno_dir=$(mktemp -d)
 trap 'rm -rf "$schemas" "$kyverno_dir"' EXIT
@@ -96,7 +96,7 @@ namespace_labels() {
 }
 
 echo "INFO - Validating against the Kyverno Deny policies"
-yq 'select(.spec.validationActions[]? == "Deny")' "$policies_dir"/*.yaml > "$kyverno_dir/deny.yaml"
+yq 'select(.kind == "ValidatingPolicy" and .spec.validationActions[]? == "Deny")' "$policies_dir"/*.yaml > "$kyverno_dir/deny.yaml"
 render_apps > "$kyverno_dir/apps.yaml"
 render_tenant_syncs "$kyverno_dir/apps.yaml" > "$kyverno_dir/tenants.yaml"
 namespace_labels "$kyverno_dir/apps.yaml" > "$kyverno_dir/values.yaml"

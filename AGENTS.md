@@ -129,7 +129,7 @@ cloud-provider-kind and adds Gitea's push hook.
 | `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
 | `make cloud-provider-kind` | Ensure the host-side LoadBalancer helper runs |
 | `make install-tools` | Install pinned tools via `mise` |
-| `make validate` | `tools/validate.sh`: yq + kustomize build + kubeconform |
+| `make validate` | `tools/validate.sh`: yq + kustomize build + kubeconform + the Kyverno Deny policies |
 | `make lint` | `go vet ./...` and `tflint --recursive` |
 | `make fmt` | `tofu fmt --check --recursive` |
 | `make set-gitops-rev` / `set-gitops-repo` | Point flux at another branch / repo |
@@ -151,7 +151,7 @@ in `tf/.terraform-docs.yml`).
 
 - Every tool is pinned in `.tool-versions` and installed with **`mise`**
   (`sops`, `tflint`, `opentofu`, `flux2`, `kubeconform`, `kustomize`, `yq`,
-  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`); there is no other tool manager. `kubectl`
+  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`, `kyverno`); there is no other tool manager. `kubectl`
   stays on the kind node's minor version.
 - `tools/validate.sh` needs mikefarah `yq` v4 (the pinned one), not the
   Python `yq`.
