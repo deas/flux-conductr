@@ -22,6 +22,13 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # the Git Server's UI: Flux's commit statuses show on its commits
+    - name: gitea
+      protocol: HTTP
+      port: 3030
+      allowedRoutes:
+        namespaces:
+          from: All
     # Flagger's HTTPRoute for the podinfo canary (apps/local/acme)
     - name: podinfo
       protocol: HTTP

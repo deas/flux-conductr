@@ -6,3 +6,4 @@ resources:
   - gateway-local.yaml
   - httproute-grafana.yaml
   - httproute-hubble-ui.yaml
+  - httproute-gitea.yaml
