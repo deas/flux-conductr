@@ -31,7 +31,8 @@ bootstrap.
   cluster specific parts. A component is enabled or disabled by
   (un)commenting its line in these `kustomization.yaml` files.
 - `apps/base/`, `apps/local/` — the sample podinfo app (`acme`) with its
-  Flagger `Canary`, image update automation and metrics-server. Off parts
+  Flagger `Canary` (load tester, metric checks), its `Probe` and alert,
+  image update automation and metrics-server. Off parts
   (Terraform CRs, Slack, the AWS secret store and credentials sync) stay
   commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be

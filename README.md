@@ -61,9 +61,10 @@ Its **Core Components**:
 - Gitea, the in-cluster Git Server Flux syncs from by default, with a push hook (Flux `Receiver`)
 - Cilium (CNI, kube-proxy replacement, Hubble UI). OpenTofu installs it at bootstrap, then Flux takes it over.
 - Envoy Gateway: the cluster's one Gateway, its LoadBalancer IP from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind) on the host
-- Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards
+- Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards, and the Gateway's per-route metrics
+- Blackbox exporter: probes podinfo, so an app that stops answering fires an alert and fails the Baseline
 - Metrics Server
-- Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway
+- Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
 - Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
 - SOPS secrets (gpg), for parts that need them
 

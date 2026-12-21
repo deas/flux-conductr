@@ -1,6 +1,6 @@
 # 09 — Alert when podinfo stops answering (the Baseline catches it)
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 While observability 05's L7 policy broke podinfo for 10 minutes, `make test`
@@ -20,8 +20,8 @@ alert covered an app that does not answer. The canary checks
 
 ## Acceptance
 
-- [ ] `probe_success` is 1 for podinfo; no alert fires; `make test` passes.
-- [ ] Broken through Git (e.g. podinfo scaled to zero replicas), the alert
+- [x] `probe_success` is 1 for podinfo; no alert fires; `make test` passes.
+- [x] Broken through Git (a NetworkPolicy blocking podinfo-primary), the alert
       fires and `make test` fails; after the revert both recover.
 
 ## Not here
@@ -34,3 +34,12 @@ Probing through the Gateway: its Service name has a hash
 
 2026-12-21 — Filed from the Backlog item "Nothing checks that podinfo answers
 between rollouts".
+
+2026-12-21 — Done (`8d228ab`). Blackbox exporter 12.1.1 in `monitoring`;
+`Probe` `podinfo` and alert `PodinfoUnreachable` in `apps/local/acme/`.
+`probe_success{job="probe/acme/podinfo"}` was 1, the rule loaded and
+inactive, `make test` passed. Broken through Git (`3252227`, a NetworkPolicy
+denying all ingress to `podinfo-primary`: the pods stayed ready, the Gateway
+answered `000`), `make test` failed with "alert PodinfoUnreachable is firing
+(job=probe/acme/podinfo, namespace=acme)". After the revert (`21f6d42`) the
+Gateway answered 200 and `make test` passed again.

@@ -11,10 +11,11 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 
 - [x] The podinfo canary has metric checks
       ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
-- [ ] Nothing checks that podinfo answers between rollouts: the Baseline
-      stayed green while it was unreachable (observability 05). An alert the
-      Baseline would catch (blackbox probe, or an Envoy 5xx rule) belongs
-      near observability 07.
+- [x] An alert fires when podinfo stops answering, so the Baseline catches it
+      ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
+- [ ] The blackbox exporter (chart 12.1.1) runs here, not in
+      `argocd-conductr`, which only has values for it: a Ticket there makes
+      it a Shared Component.
 - [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
       is not Ready and the Baseline is not met. A deploy key Secret, or
