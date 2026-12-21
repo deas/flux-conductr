@@ -1,0 +1,8 @@
+sops        3.7.1
+tflint      0.53.0
+opentofu    1.9.0
+flux2       2.1.0
+kubeconform 0.6.7
+kustomize   5.4.3
+yq          4.44.3
+helm        3.15.4

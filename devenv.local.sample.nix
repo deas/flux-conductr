@@ -1,5 +1,6 @@
 { pkgs, ... }:
 
 {
-    env.LOKI_ADDR="http://localhost:3100"
+    # The Loki host port is picked per checkout (tools/kind-ports), e.g.:
+    # env.LOKI_ADDR="http://localhost:<make cluster-urls shows it>"
 }

@@ -32,8 +32,10 @@
             inherit inputs pkgs;
             modules = [{
               # https://devenv.sh/reference/options/
+              # Pinned tools (opentofu, flux, helm, kustomize, ...) come from
+              # .tool-versions via mise (`make install-tools`).
               packages = [
-                pkgs.terraform
+                # pkgs.terraform
                 #
                 # (pkgs.terraform.overrideAttrs (oldAttrs: {
                 #   version = "1.5.0"; # replace with your desired version
@@ -74,7 +76,7 @@
                 #       # vendorSha256 = previous.lib.fakeHash;
                 #     });
                 #   }))
-                pkgs.fluxcd
+                # pkgs.fluxcd
                 # Add package pkgs.fluxcd overriding buildGoModule
                 # pkgs.fluxcd  
                 # (pkgs.fluxcd.overrideAttrs (oldAttrs: {
@@ -82,8 +84,8 @@
                 # #     sha256 = "1akxmnbldsm7h4wf40jxsn56njdd5srkr6a3gsi223anl9c43gpx";
                 # #     manifestsSha256 = "1vra1vqw38r17fdkcj5a5rmifpdzi29z5qggzy4h9bqsqhxy488f";
                 # }))
-                pkgs.kubernetes-helm
-                pkgs.kustomize
+                # pkgs.kubernetes-helm
+                # pkgs.kustomize
                 #pkgs.kubernix
                 pkgs.gnumake
                 pkgs.github-cli
@@ -96,7 +98,7 @@
               ];
 
               enterShell = ''
-                export LOKI_ADDR="http://localhost:3100"
+                # The Loki host port is picked per checkout: export LOKI_ADDR=$(cd tf && ../tools/kind-ports --url loki)
                 # hello
               '';
             }];

@@ -1,0 +1,6 @@
+*-dashboard.json
+infrastructure/lib/observability/dashboards
+infrastructure/lib/config/monitoring/dashboards
+clusters/*/flux-system/gotk-components.yaml
+infrastructure/lib/knative/operator.yaml
+infrastructure/lib/knative-contour/contour.yaml

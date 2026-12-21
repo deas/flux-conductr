@@ -11,7 +11,8 @@
 #   "container_path" = "/etc/ssl/certs/ca-certificates.crt"
 #   "host_path"      = "/etc/ssl/certs/ca-certificates.crt"
 # }]
-# In case you want to expose with kind
+# The host ports are never fixed: `make apply` passes extra_port_mappings with the
+# ports kept for this checkout (../tools/kind-ports). The NodePorts are:
 # extra_port_mappings = [
 #   {
 #     container_port = 30080
