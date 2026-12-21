@@ -1,6 +1,6 @@
 # 05 — Hubble HTTP metrics for the sample app (Kiali's health view)
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 Kiali went with Istio. The Hubble UI already gives its service map, and the
