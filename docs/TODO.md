@@ -9,11 +9,12 @@ A human closes an item: deletes it, or turns it into a Ticket under
 
 From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 
-- [ ] The podinfo canary has no metric checks: Flagger only waits for ready
-      pods. Metric checks need a load generator (flagger-loadtester) and
-      Flagger `MetricTemplate`s on the Gateway proxy's Envoy metrics, which
-      Prometheus now scrapes (observability 05). Without the checks, the
-      Baseline stays green while podinfo is unreachable.
+- [x] The podinfo canary has metric checks
+      ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
+- [ ] Nothing checks that podinfo answers between rollouts: the Baseline
+      stayed green while it was unreachable (observability 05). An alert the
+      Baseline would catch (blackbox probe, or an Envoy 5xx rule) belongs
+      near observability 07.
 - [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
       is not Ready and the Baseline is not met. A deploy key Secret, or
