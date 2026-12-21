@@ -62,3 +62,43 @@ find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' fil
       exit 1
     fi
 done
+
+# The Kyverno Deny policies (apps/infra/kyverno-policies, a Trial) against
+# the plain manifests Flux applies into namespaces: the apps, and each
+# tenant's own sync into its targetNamespace, as Gitea's copy has them. Manifests a HelmRelease renders
+# are only checked in the cluster.
+policies_dir=apps/infra/kyverno-policies
+kyverno_dir=$(mktemp -d)
+trap 'rm -rf "$schemas" "$kyverno_dir"' EXIT
+
+# As the Git Server's copy has them: tools/gitops-push points the repo URLs
+# at the in-cluster Gitea.
+render_apps() {
+  local tracked_url gitea_url
+  tracked_url=$(yq '.spec.sync.url' envs/local/flux-system/flux-instance.yaml)
+  gitea_url=$(tools/gitea url)
+  for app in apps/apps/*/; do kustomize build "$app" "${kustomize_flags[@]}"; echo '---'; done |
+    sed "s,$tracked_url,$gitea_url,g"
+}
+
+render_tenant_syncs() {
+  yq 'select(.kind == "Kustomization" and .spec.targetNamespace) | .spec.path + " " + .spec.targetNamespace' "$1" |
+    while read -r path namespace; do
+      kustomize build "$path" "${kustomize_flags[@]}" | yq ".metadata.namespace = \"$namespace\""
+      echo '---'
+    done
+}
+
+namespace_labels() {
+  yq ea '[select(.kind == "Namespace") | {"name": .metadata.name, "labels": .metadata.labels}] |
+    {"apiVersion": "cli.kyverno.io/v1alpha1", "kind": "Value", "metadata": {"name": "namespaces"},
+     "namespaceSelector": .}' "$1"
+}
+
+echo "INFO - Validating against the Kyverno Deny policies"
+yq 'select(.spec.validationActions[]? == "Deny")' "$policies_dir"/*.yaml > "$kyverno_dir/deny.yaml"
+render_apps > "$kyverno_dir/apps.yaml"
+render_tenant_syncs "$kyverno_dir/apps.yaml" > "$kyverno_dir/tenants.yaml"
+namespace_labels "$kyverno_dir/apps.yaml" > "$kyverno_dir/values.yaml"
+kyverno apply "$kyverno_dir/deny.yaml" --resource "$kyverno_dir/apps.yaml" \
+  --resource "$kyverno_dir/tenants.yaml" -f "$kyverno_dir/values.yaml" --remove-color -t

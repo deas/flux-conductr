@@ -10,3 +10,4 @@ go              1.27.5
 kubectl         1.36.8
 gh              2.108.0
 terraform-docs  0.25.1
+kyverno         1.20.0

@@ -112,3 +112,14 @@ spec:
     - name: infra-observability
   path: ./apps/infra/kyverno
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-kyverno-policies
+  namespace: flux-system
+spec:
+  # Its policies need Kyverno's CRDs.
+  dependsOn:
+    - name: infra-kyverno
+  path: ./apps/infra/kyverno-policies

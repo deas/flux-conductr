@@ -1,0 +1,21 @@
+# What the demo tenant runs. It sets no requests: Kyverno adds them, so the
+# tenant's ResourceQuota admits the pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hello
+  template:
+    metadata:
+      labels:
+        app: hello
+    spec:
+      containers:
+        - name: podinfo
+          image: ghcr.io/stefanprodan/podinfo:7.1.0
+          ports:
+            - containerPort: 9898
