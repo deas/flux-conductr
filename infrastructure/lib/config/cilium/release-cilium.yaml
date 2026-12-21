@@ -24,11 +24,29 @@ spec:
     hubble:
       enabled: true
       metrics:
-        enabled: [dns:query;ignoreAAAA, drop, tcp, flow, icmp, http]
+        # httpV2 needs L7 visibility (a CiliumNetworkPolicy with HTTP rules,
+        # apps/local/acme); its labels feed Cilium's "Hubble L7 HTTP Metrics
+        # by Workload" dashboard.
+        enabled:
+          - dns:query;ignoreAAAA
+          - drop
+          - tcp
+          - flow
+          - icmp
+          - httpV2:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload,traffic_direction
         serviceMonitor:
           enabled: true
           labels:
             release: prometheus
+          # The chart's default (node), plus the cluster label the dashboards
+          # select on
+          relabelings:
+            - sourceLabels: [__meta_kubernetes_pod_node_name]
+              targetLabel: node
+              action: replace
+            - targetLabel: cluster
+              action: replace
+              replacement: flux-conductr
         dashboards:
           enabled: true
           namespace: monitoring

@@ -6,3 +6,4 @@ resources:
   #- ../../../infrastructure/lib/aws-credentials-sync
   - release-podinfo.yaml
   - canary-podinfo.yaml
+  - ciliumnetworkpolicy-http-visibility.yaml

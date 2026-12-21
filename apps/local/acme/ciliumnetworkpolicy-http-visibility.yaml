@@ -1,0 +1,24 @@
+# HTTP (L7) visibility for podinfo, primary and canary: requests to port 9898
+# pass Cilium's Envoy, so Hubble sees method, path and status and exports the
+# httpV2 metrics (observability 05). It allows, never denies: with
+# enableDefaultDeny off, everything not listed here stays allowed as before.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: http-visibility
+spec:
+  description: L7 visibility on podinfo's HTTP port, no default deny
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingress:
+    - fromEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "9898"
+              protocol: TCP
+          rules:
+            http:
+              - {}
