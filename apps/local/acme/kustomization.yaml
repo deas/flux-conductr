@@ -5,4 +5,7 @@ resources:
   - ../../base/acme
   #- ../../../infrastructure/lib/aws-credentials-sync
   - release-podinfo.yaml
+  - podmonitor-podinfo.yaml
+  - release-loadtester.yaml
+  - metrictemplates-podinfo.yaml
   - canary-podinfo.yaml

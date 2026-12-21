@@ -1,7 +1,8 @@
 # Each new podinfo image (image automation) rolls out as a canary through the
 # Gateway (listener podinfo, port 9898): Flagger shifts the HTTPRoute's
-# weights while the canary pods stay ready, then promotes. No metric checks
-# yet: they need a load generator and Envoy metric templates.
+# weights, then promotes if the canary pods answer the load test well
+# (metrictemplates-podinfo.yaml: podinfo's own metrics; the Gateway's Envoy
+# counts primary and canary as one cluster, so it cannot judge the canary).
 apiVersion: flagger.app/v1beta1
 kind: Canary
 metadata:
@@ -25,4 +26,29 @@ spec:
     threshold: 5
     maxWeight: 50
     stepWeight: 25
-    metrics: []
+    metrics:
+      - name: success-rate
+        templateRef:
+          name: podinfo-success-rate
+        thresholdRange:
+          min: 99
+        interval: 1m
+      - name: latency-p99
+        templateRef:
+          name: podinfo-latency-p99
+        thresholdRange:
+          max: 500
+        interval: 1m
+    webhooks:
+      - name: smoke-test
+        type: pre-rollout
+        url: http://flagger-loadtester.acme/
+        timeout: 15s
+        metadata:
+          type: bash
+          cmd: "curl -sf http://podinfo-canary.acme:9898/ | grep -q hostname"
+      - name: load-test
+        url: http://flagger-loadtester.acme/
+        timeout: 5s
+        metadata:
+          cmd: "hey -z 1m -q 10 -c 2 http://podinfo-canary.acme:9898/"
