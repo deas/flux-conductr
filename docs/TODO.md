@@ -36,7 +36,7 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       mesh identity (mTLS, L7 authz), east-west traffic control or tracing
       without instrumenting apps, that is a new Experiment, e.g. Istio
       ambient beside Cilium, plus OpenTelemetry and Tempo for traces.
-      Kiali's HTTP view is [observability 05](./plans/observability/issues/05-hubble-l7-metrics.md);
+      Kiali's HTTP view is [observability 05](./plans/observability/issues/05-http-metrics.md);
       tracing is [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md).
 - [ ] Tracing is shared with `argocd-conductr`'s
       [observability 04](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md):

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: monitoring
 resources:
 - podmonitor-flux-system.yaml
+- podmonitor-envoy-gateway.yaml
 # TODO: Still potential timing issues during initial deployment
 # AlertmanagerConfig/monitoring/global dry-run failed, error: no matches for kind "AlertmanagerConfig" in version "monitoring.coreos.com/v1alpha1"
 # - alertmanagerconfig-global.yaml # Slack needs a webhook
@@ -19,3 +20,11 @@ configMapGenerator:
         grafana_dashboard: "1"
         app.kubernetes.io/part-of: flux
         app.kubernetes.io/component: monitoring
+  - name: envoy-gateway-dashboards
+    files:
+      - dashboards/envoy-gateway-routes.json
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+      labels:
+        grafana_dashboard: "1"
