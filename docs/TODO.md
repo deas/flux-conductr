@@ -66,9 +66,8 @@ decisions.
   [02 manage GitHub](./plans/experiments/issues/02-manage-github.md)
 - networking: [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md),
   [02 host access](./plans/networking/issues/02-host-access-secrets-auth.md)
-- observability: [01 Flux dashboard](./plans/observability/issues/01-flux-dashboard.md),
-  [02 Flux monitoring](./plans/observability/issues/02-flux-monitoring.md) (done in baseline 04),
-  [04 event exporter](./plans/observability/issues/04-event-exporter.md),
+- observability: [07 alert notifications](./plans/observability/issues/07-alert-notifications.md),
+  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (with the sibling's observability 06),
   [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (`ready-for-human`, with the sibling's 04)
 - promotion-gitops: [01 Flagger demo](./plans/promotion-gitops/issues/01-flagger-demo.md) (canary part: baseline 06),
   [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md),

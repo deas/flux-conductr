@@ -15,7 +15,6 @@ resources:
   # - external-secrets.yaml
   # - crossplane.yaml
   # - gitops-demos.yaml
-  # - flux-monitoring.yaml
   # - grafana.yaml
   # - kyverno.yaml
   # - fsa.yaml
