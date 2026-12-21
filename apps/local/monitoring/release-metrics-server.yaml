@@ -1,4 +1,5 @@
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+# A Shared Component: keep the version at argocd-conductr's.
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: metrics-server
@@ -12,7 +13,7 @@ spec:
         kind: HelmRepository
         name: metrics-server
         namespace: flux-system
-      version: "3.8.4"
+      version: "3.14.0"
   interval: 5m
   install:
     remediation:

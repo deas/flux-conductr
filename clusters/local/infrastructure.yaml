@@ -20,7 +20,6 @@ spec:
     substitute:
       gitops_branch: main
       env: testing
-      aws_acc_id: "TODO"
       # aws_region: eu-central-1
   #    aws_account_id: ...
   #    cluster_name: flux-conductr
@@ -54,7 +53,6 @@ spec:
     substitute:
       gitops_branch: main
       env: testing
-      aws_acc_id: "TODO"
       # aws_region: eu-central-1
   #    aws_account_id: ...
   #    cluster_name: flux-conductr

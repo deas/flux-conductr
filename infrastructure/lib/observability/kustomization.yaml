@@ -1,26 +1,20 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: monitoring # mandatory for config map generator
-# namespace: ..
-  # TODO: event-exporter/kubewatch and other current things don't directly play with prometheus
-  # - release-kubernetes-event-exporter.yaml
-  # - podmonitor-kubernetes-event-exporter.yaml
-  # - release-metrics-server.yaml
+namespace: monitoring
 resources:
-- namespace.yaml
-- release-kube-prometheus.yaml
-# - secret-slack-ops-test.yaml # Slack needs a webhook
-# - release-loki.yaml # logs come back with their own Ticket
-# - release-promtail.yaml
-# - configmap-dashboards-istio.yaml
-# configMapGenerator:
-#   - name: flux-conductur-dashboards
-#     files:
-#       - dashboards/sample-istio-dashboard.json
-#     options:
-#       annotations:
-#         kustomize.toolkit.fluxcd.io/substitute: disabled
-#       labels:
-#         grafana_dashboard: "1"
-#patches:
-#- path: configmap-dashboards-metadata.yaml
+  - namespace.yaml
+  - release-kube-prometheus.yaml
+  # - secret-slack-ops-test.yaml # Slack needs a webhook
+  # - release-loki.yaml # logs come back with their own Ticket
+  # - release-promtail.yaml
+  # - configmap-dashboards-istio.yaml
+configMapGenerator:
+  - name: flux-kube-state-metrics-config
+    files:
+      - kube-state-metrics-config.yaml
+    options:
+      labels:
+        app.kubernetes.io/part-of: flux
+        app.kubernetes.io/component: monitoring
+configurations:
+  - kustomizeconfig.yaml

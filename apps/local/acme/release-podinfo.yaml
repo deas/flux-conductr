@@ -1,4 +1,4 @@
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: podinfo
@@ -16,6 +16,7 @@ spec:
   chart:
     spec:
       chart: podinfo
+      version: "7.0.0"
       sourceRef:
         kind: HelmRepository
         name: podinfo
@@ -33,7 +34,7 @@ spec:
     image:
       repository: ghcr.io/stefanprodan/podinfo # {"$imagepolicy": "flux-system:hallo:name"}
       pullPolicy: IfNotPresent
-      tag: "6.0.4" # {"$imagepolicy": "flux-system:hallo:tag"}
+      tag: "7.0.0" # {"$imagepolicy": "flux-system:hallo:tag"}
       # bump to 6.2.0?
     # pullSecret: "regcred"
     #cache: tcp://redis-master.redis:6379
