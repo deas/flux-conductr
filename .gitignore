@@ -17,8 +17,6 @@ bin/
 .vscode/
 ignore/
 target/
-.direnv/
-.devenv/
 
 # Private keys from tools/gen-keys.sh; the public halves are tracked
 keys/*

@@ -12,24 +12,22 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     #- name: Setup tools
     #  uses: ./.github/actions/tools
     # TODO: With `act` : Error response from daemon: pull access denied for act-github-actions-tools-dockeraction, repository does not exist or may require 'docker login': denied: requested access to the resource is denied
-    - uses: jdx/mise-action@v2
+    - uses: jdx/mise-action@v5
       with:
-        version: 2024.10.0 # [default: latest] mise version to install
+        version: 2026.12.14 # the mise version
         install: true # [default: true] run `mise install`
-        experimental: true # [default: false] enable experimental features
-    - uses: actions/cache@v3
+    - uses: actions/cache@v6
       name: Setup tflint Plugins Cache
       with:
         path: ~/.tflint.d/plugins
-        key: ${{ matrix.os }}-tflint-${{ hashFiles('.tflint.hcl') }}
+        key: ${{ runner.os }}-tflint-${{ hashFiles('.tflint.hcl') }}
     - name: Check Format
       run: make fmt
     - name: Lint
       run: make lint
-    #- name: Run tests
-    #  run: |
-    #    make test
+    - name: Unit tests of the Baseline check
+      run: make test-unit
