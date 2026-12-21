@@ -71,6 +71,5 @@ Triaged on 2026-12-21; each Ticket holds its own status and decisions.
 - `needs-info`: tooling-dx [04 DRY](./plans/tooling-dx/issues/04-dry.md)
 - `needs-triage`: promotion-gitops [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md) (after 05)
 
-Ready for an agent: auth-security [03 Kyverno spike](./plans/auth-security/issues/03-kyverno.md),
-trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
+Ready for an agent: trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
 promotion-gitops [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md).

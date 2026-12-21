@@ -93,7 +93,7 @@ lint: ## Lint go/opentofu
 set-gitops-rev: ## Set the Tracked Branch flux syncs (flux-instance.yaml) to REV - defaults to current
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
 	yq -i ".spec.sync.ref = \"refs/heads/$${rev}\"" $(FLUX_INSTANCE) ; \
-	sed -i "s/^\( *branch:\) .*/\1 $${rev}/" apps/apps/flux-system/automation-podinfo.yaml
+	sed -i "s/^\( *branch:\) .*/\1 $${rev}/" apps/apps/flux-system/automation-podinfo.yaml apps/apps/tenant-demo/sync.yaml
 
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)
