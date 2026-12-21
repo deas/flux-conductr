@@ -98,7 +98,7 @@ set-gitops-rev: ## Set the Tracked Branch flux syncs (flux-instance.yaml) to REV
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current one)
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
-	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" clusters infrastructure apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
+	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" envs apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
 ##@ Keys & secrets
 
