@@ -10,13 +10,13 @@ resources:
   - podinfo.yaml
   - envoy-gateway.yaml
   - flagger.yaml
+  - kyverno.yaml # a Trial, auth-security 03
   # - bitnami.yaml
   # - secrets-store-csi-driver.yaml
   # - external-secrets.yaml
   # - crossplane.yaml
   # - gitops-demos.yaml
   # - grafana.yaml
-  # - kyverno.yaml
   # - fsa.yaml
   # - deas.yaml
   # - secret-aws.yaml

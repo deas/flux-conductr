@@ -1,6 +1,6 @@
 # 03 — Kyverno spike: guardrails for the platform
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 Type: Trial (off on a fresh clone; kept for learning and experimentation)
 
