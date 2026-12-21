@@ -8,3 +8,4 @@ Naming in general is open. The `infra-controllers` / `infra-configs` `Kustomizat
 ## Comments
 2026-12-21 — Triage: ready-for-human — a naming choice, best made with the sibling.
 2026-12-21 — Related: [07 sibling repo layout](./07-sibling-repo-layout.md) would replace these Kustomizations with one per component.
+2026-12-22 — 07 is done: the Kustomizations are now `infra-<component>` and `apps-<app>`, one each, ordered by `dependsOn`; whether "wave" naming is still wanted is open.

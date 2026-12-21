@@ -69,8 +69,7 @@ Triaged on 2026-12-21; each Ticket holds its own status and decisions.
   networking [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md);
   tooling-dx [02 naming](./plans/tooling-dx/issues/02-naming.md)
 - `needs-info`: tooling-dx [04 DRY](./plans/tooling-dx/issues/04-dry.md)
-- `needs-triage`: promotion-gitops [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md) (after 05),
-  tooling-dx [07 sibling repo layout](./plans/tooling-dx/issues/07-sibling-repo-layout.md) (argocd-conductr's and ka0s's shape)
+- `needs-triage`: promotion-gitops [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md) (after 05)
 
 Ready for an agent: auth-security [03 Kyverno spike](./plans/auth-security/issues/03-kyverno.md),
 trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),

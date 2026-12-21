@@ -1,6 +1,6 @@
 # 07 — Consider argocd-conductr's repo layout
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 Consider moving to the layout `argocd-conductr` uses and `ka0s`, the chaos
@@ -58,3 +58,18 @@ shared code). So this is a "consider", not a mandate.
 2026-12-21 — Filed at the request of the argocd-conductr / flux-conductr
 alignment session (from the ka0s layout decision). File only, nothing
 implemented.
+2026-12-22 — Done on branch `layout`. `envs/local/` holds `flux-system/`,
+`infrastructure.yaml` (9 `infra-*` Kustomizations) and `apps.yaml`
+(`apps-acme`, `apps-flux-system`); `envs/local/kustomization.yaml` patches in
+what they share (source, prune, SOPS, `postBuild`). Components moved to
+`apps/infra/<component>/` (off ones too), apps to `apps/apps/<app>/`.
+Proven with a full rebuild (no in-place migration): `make cluster-up` then
+`make test` passed (120s). The rebuild caught two things: `make
+set-gitops-repo` still searched `clusters infrastructure`, so Gitea's copy
+kept GitHub's URL and Flux moved to GitHub (fixed); and metrics-server needs
+the `monitoring` namespace from observability (now `dependsOn` it). Image
+automation, checked through Git: a throwaway 7.0.0 pin on Gitea was bumped
+to 7.1.0 in `apps/apps/acme/release-podinfo.yaml`. Isolation, checked through
+Git: an invalid ConfigMap in `apps/infra/flagger` turned only `infra-flagger`
+and its dependants (`apps-acme`, `apps-flux-system`) not Ready; the other
+nine stayed Ready, and restoring recovered all.
