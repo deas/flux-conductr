@@ -27,6 +27,9 @@ spec:
       repository: ghcr.io/stefanprodan/podinfo # {"$imagepolicy": "flux-system:podinfo:name"}
       pullPolicy: IfNotPresent
       tag: "7.0.0" # {"$imagepolicy": "flux-system:podinfo:tag"}
+    # TEMPORARY (promotion-gitops 07): random 5xx, so the canary must roll back
+    faults:
+      error: true
     # Flagger owns the Services: podinfo, podinfo-primary and podinfo-canary
     service:
       enabled: false
