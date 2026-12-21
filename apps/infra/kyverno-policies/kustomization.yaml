@@ -6,3 +6,4 @@ resources:
   - mpol-pod-defaults.yaml
   - gpol-tenant-namespace.yaml
   - vpol-flux-tenant.yaml
+  - ivpol-podinfo-signed.yaml
