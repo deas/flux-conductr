@@ -8,8 +8,6 @@ resources:
   - ../../lib/envoy-gateway
   - ../../lib/observability
   - ../../lib/flagger
-  # - ../../lib/istio
-  # - ../../lib/istio-ingress
   # - ../../lib/knative-contour
   # - ../../lib/knative
   # - ../../lib/contour

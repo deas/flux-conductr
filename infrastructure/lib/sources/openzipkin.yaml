@@ -1,8 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1beta2
-kind: HelmRepository
-metadata:
-  name: openzipkin
-spec:
-  interval: 30m
-  url: https://openzipkin.github.io/zipkin
-  

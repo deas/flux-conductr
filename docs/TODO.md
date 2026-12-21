@@ -31,6 +31,12 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       a sibling flux-conductr again": answered by
       [ADR 0001](./adr/0001-own-repo-not-a-flux-flavor.md).
 
+- [ ] Istio, Kiali and Zipkin are deleted (1.17, off, superseded by Cilium,
+      Hubble and Envoy Gateway; the sibling has none). Should a Ticket need
+      mesh identity (mTLS, L7 authz), east-west traffic control or tracing
+      without instrumenting apps, that is a new Experiment, e.g. Istio
+      ambient beside Cilium, plus OpenTelemetry and Tempo for traces.
+
 Cold starts and images:
 
 - [ ] Rebuild a cluster from cached images: remove everything Flux installed

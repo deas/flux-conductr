@@ -101,8 +101,7 @@ cloud-provider-kind and adds Gitea's push hook.
   `make gitea-push`.
 - The UIs are behind the Gateway (`infrastructure/lib/config/gateway`), one
   listener per UI; `make cluster-urls` prints them. `tools/kind-ports` keeps
-  only the NodePorts of off parts (30180 Loki, 30280 Zipkin, 30380 Istio
-  ingress); add or change one there, in its HelmRelease and in the README.
+  only the NodePorts of off parts (30180 Loki); add or change one there, in its HelmRelease and in the README.
 - Other kind clusters (the sibling's, say) share the kubeconfig, and any of
   them may be the current context. So `make test`, `tools/` and the targets
   that call `kubectl` name the context `kind-$KIND_CLUSTER` (default

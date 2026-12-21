@@ -20,8 +20,6 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # the off parts' ports, kept for when they come back.
 services=(
   loki:30180
-  zipkin:30280
-  istio-ingress:30380
 )
 
 ws=$(tofu workspace show)

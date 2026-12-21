@@ -36,7 +36,7 @@ tofu auto-loads it before the var-file, so put local settings there
 `registry_mirrors` recreates the cluster on its next apply.
 
 The UIs are behind the cluster's Gateway, not NodePorts. `make apply` only
-publishes the NodePorts of off parts (Loki, Zipkin, Istio ingress) on host
+publishes the NodePorts of off parts (Loki) on host
 ports picked once per checkout and workspace (kept in
 `.port-<workspace>-<service>`, see `../tools/kind-ports`); `make urls` prints
 them. If something else holds a kept port the apply refuses; `make

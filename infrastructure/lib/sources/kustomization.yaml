@@ -17,9 +17,6 @@ resources:
   # - gitops-demos.yaml
   # - flux-monitoring.yaml
   # - grafana.yaml
-  # - istio.yaml
-  # - kiali.yaml
-  # - openzipkin.yaml
   # - kyverno.yaml
   # - fsa.yaml
   # - deas.yaml

@@ -71,7 +71,6 @@ Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind
 
 Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (an **Experiment**). You turn one on by uncommenting its entry in the relevant `kustomization.yaml`, and its source in `infrastructure/lib/sources/kustomization.yaml`:
 
-- Istio (base, istiod, ingress gateway), Zipkin and Kiali: `infrastructure/lib/istio`, `infrastructure/lib/istio-ingress`
 - Knative (operator, Serving with Contour, Eventing): `infrastructure/lib/knative`, `infrastructure/lib/knative-contour`
 - Loki/Promtail, Kubernetes Event Exporter: `infrastructure/lib/observability`
 - Alerting/Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook
@@ -157,7 +156,7 @@ The UIs are behind the cluster's one Gateway (Envoy Gateway), one listener each:
 
 The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs, e.g. `grafana: http://172.18.0.12:3000`. Grafana's login is the chart default (`admin` / `prom-operator`).
 
-The off parts (Loki, Zipkin, Istio ingress) still publish NodePorts when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
+Loki, which is off, still publishes a NodePort when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
 
 ### Validation / CI
 
