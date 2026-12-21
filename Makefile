@@ -1,4 +1,7 @@
-KUBECTL=kubectl
+# The kind cluster the cluster-facing targets, tools/ and `make test` act on,
+# whatever the current kubeconfig context is
+export KIND_CLUSTER ?= flux-conductr
+KUBECTL=kubectl --context kind-$(KIND_CLUSTER)
 SSH_PUB_KEY=keys/id_rsa-flux-conductr.pub
 # The Git Server Flux syncs from: gitea (in-cluster, the default), github, or a repo URL
 GIT_SERVER ?= gitea
@@ -64,7 +67,7 @@ all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (
 ##@ Test & lint (CI entrypoints)
 
 .PHONY: test
-test: ## The Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
+test: ## The Baseline check against kind-$(KIND_CLUSTER) (BASELINE_SETTLE_TIMEOUT, default 20m)
 	go test ./... -count=1 -timeout 1h -coverprofile cover.out
 
 .PHONY: test-unit

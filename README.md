@@ -162,7 +162,7 @@ The off parts (Loki, Zipkin, Istio ingress) still publish NodePorts when turned 
 ### Validation / CI
 
 ```shell
-make test       # the Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
+make test       # the Baseline check against kind-flux-conductr, whatever the current context (BASELINE_SETTLE_TIMEOUT, default 20m)
 make test-unit  # its unit tests only
 make validate   # tools/validate.sh: yq + kustomize build + kubeconform for all manifests
 make fmt        # tofu fmt --check --recursive

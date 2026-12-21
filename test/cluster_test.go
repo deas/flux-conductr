@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -31,11 +32,20 @@ var fluxResources = []fluxResource{
 	{"Bucket", schema.GroupVersionResource{Group: "source.toolkit.fluxcd.io", Version: "v1", Resource: "buckets"}},
 }
 
-// restConfig loads the current kubeconfig context, like kubectl does.
+// kubeContext names this repo's kind cluster (KIND_CLUSTER, default
+// flux-conductr), not the current context: other kind clusters share the
+// kubeconfig and any of them may be current.
+func kubeContext() string {
+	if cluster := os.Getenv("KIND_CLUSTER"); cluster != "" {
+		return "kind-" + cluster
+	}
+	return "kind-flux-conductr"
+}
+
 func restConfig() (*rest.Config, error) {
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		clientcmd.NewDefaultClientConfigLoadingRules(),
-		&clientcmd.ConfigOverrides{},
+		&clientcmd.ConfigOverrides{CurrentContext: kubeContext()},
 	).ClientConfig()
 }
 
