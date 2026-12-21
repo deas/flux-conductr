@@ -1,6 +1,54 @@
-# 01 — Crossplane providers
+# 01 — Crossplane spike: a self-service `App` on the platform
 
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
+Type: Trial (off on a fresh clone; kept for learning and experimentation)
 
-Crossplane itself is deployed. Explore its cloud providers (AWS/Azure/GCP appear to make most sense, Terraform least).
+Rescoped from "explore its cloud providers": cloud providers need accounts
+(decision 2 of the baseline grilling: none). Instead, Crossplane builds a
+small platform API from the parts this cluster already runs, and talks to an
+external API that is here: Gitea.
+
+Today `infrastructure/lib/crossplane` is off and stale (HelmRelease
+`v2beta1`, chart 1.11.3).
+
+## Steps
+
+1. **Check first:** Crossplane chart 2.5.0 (latest stable on 2026-12-21);
+   its v2 composes plain Kubernetes objects without a provider. The current
+   provider-http (crossplane-contrib) and whether it fits Gitea's API.
+2. **Install:** upgrade `infrastructure/lib/crossplane` (HelmRelease `v2`,
+   exact pin, a composition function such as function-go-templating or
+   function-patch-and-transform), still commented like any Trial.
+3. **An `App` API:** an XRD and a Composition; an `App` (`image`,
+   `replicas`, `port`) becomes a Deployment, a Service, an `HTTPRoute` on the
+   Gateway `local`, and a blackbox `Probe` with its alert (observability 09).
+   Flux applies an `App` from Git and waits for it to be Ready.
+4. **A provider with Gitea as the "cloud":** provider-http creates the
+   `App`'s own Gitea repo and push hook: managed resources, provider
+   credentials (a Secret made at bootstrap, as for observability 07) and
+   drift.
+5. **Lifecycle:** change `replicas` in Git, it follows; delete the `App` in
+   Git, everything it made goes.
+
+## Acceptance
+
+- [ ] A second podinfo, made from an `App`, answers through the Gateway and
+      its probe succeeds; its Gitea repo exists.
+- [ ] Removing the `App` from Git removes everything it composed, including
+      the Gitea repo.
+- [ ] `make test` passes with the Trial on, and a fresh clone with it off.
+
+## Sibling
+
+`argocd-conductr`'s
+[trials 02 Crossplane](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/trials/issues/02-crossplane.md)
+(`ready-for-human`) wants one Composition provisioning from a claim, synced
+by Argo CD. The same `App` definition and Crossplane version in both repos
+would make Crossplane a Shared Component; agree on that before step 3.
+
+## Comments
+
+2026-12-21 — Filed as "Crossplane providers" from the README's TODO.
+2026-12-21 — Triage: kept for learning and experimentation; rescoped to this
+spike, `ready-for-agent`.

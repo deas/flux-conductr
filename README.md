@@ -77,7 +77,8 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 - Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
-- Contour, Crossplane, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo
+- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo
+- Kyverno and Crossplane, kept for learning: each has a spike Ticket ([auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
 
 Beyond deployments, we feature:
 

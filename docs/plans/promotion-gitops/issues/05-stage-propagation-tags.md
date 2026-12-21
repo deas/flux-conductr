@@ -1,6 +1,6 @@
 # 05 — Stage propagation without Kargo: tags as Freight
 
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 Type: Trial
 
@@ -66,3 +66,4 @@ in-cluster Gitea over plain http with its login.
 ## Comments
 
 2026-12-21 — Filed from a design discussion, open for a human to triage.
+2026-12-21 — Triage: ready-for-agent — the design stands as written; start with the `GiteaTag` provider check.

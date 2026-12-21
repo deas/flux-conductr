@@ -1,6 +1,6 @@
 # 08 — Logs: Alloy → Loki → Grafana, with Kubernetes events
 
-Status: needs-triage
+Status: ready-for-human
 Blocked by: none
 
 There are no logs. Baseline 03 turned Loki and Promtail off ("logs come back
@@ -37,3 +37,4 @@ the shipper would be Shared Components at the same versions.
 ## Comments
 
 2026-12-21 — Filed from the observability review; folds in 04.
+2026-12-21 — Triage: ready-for-human — decide with the sibling (its observability 06): versions, Core or Trial.

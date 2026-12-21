@@ -60,26 +60,19 @@ Cold starts and images:
 
 ## Tickets waiting on a human
 
-Status `needs-triage` on 2026-12-21; each Ticket holds its own status and
-decisions.
+Triaged on 2026-12-21; each Ticket holds its own status and decisions.
 
-- auth-security: [01 key management](./plans/auth-security/issues/01-key-management.md),
-  [02 wipe encrypted secrets](./plans/auth-security/issues/02-wipe-encrypted-secrets.md),
-  [03 Kyverno](./plans/auth-security/issues/03-kyverno.md)
-- ci-testing: [01 kind-based e2e](./plans/ci-testing/issues/01-kind-based-e2e.md),
-  [02 GHA quality gates](./plans/ci-testing/issues/02-gha-quality-gates.md),
-  [03 validate SOPS secrets](./plans/ci-testing/issues/03-validate-sops-secrets.md) (fixed by baseline 03)
-- trials: [01 Crossplane providers](./plans/trials/issues/01-crossplane-providers.md),
-  [02 manage GitHub](./plans/trials/issues/02-manage-github.md)
-- networking: [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md),
-  [02 host access](./plans/networking/issues/02-host-access-secrets-auth.md)
-- observability: [07 alert notifications](./plans/observability/issues/07-alert-notifications.md),
-  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (with the sibling's observability 06),
-  [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (`ready-for-human`, with the sibling's 04)
-- promotion-gitops: [01 Flagger demo](./plans/promotion-gitops/issues/01-flagger-demo.md) (canary part: baseline 06),
-  [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md),
-  [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md) (Flux-native, in place of the sibling's Kargo),
-  [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
-- tooling-dx: [02 naming](./plans/tooling-dx/issues/02-naming.md),
-  [03 fix flux-destroy](./plans/tooling-dx/issues/03-fix-flux-destroy.md) (the target is gone with ADR 0002),
-  [04 DRY](./plans/tooling-dx/issues/04-dry.md)
+- `ready-for-human`:
+  observability [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (with the sibling's 04),
+  [07 alert notifications](./plans/observability/issues/07-alert-notifications.md) (the Alertmanager receiver; Flux → Gitea is done),
+  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (with the sibling's 06);
+  networking [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md);
+  tooling-dx [02 naming](./plans/tooling-dx/issues/02-naming.md)
+- `needs-info`: tooling-dx [04 DRY](./plans/tooling-dx/issues/04-dry.md)
+- `needs-triage`: promotion-gitops [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md) (after 05)
+
+Ready for an agent: auth-security [03 Kyverno spike](./plans/auth-security/issues/03-kyverno.md),
+trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
+ci-testing [02 Baseline in CI](./plans/ci-testing/issues/02-gha-quality-gates.md),
+networking [02 logins with the URLs](./plans/networking/issues/02-host-access-secrets-auth.md),
+promotion-gitops [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md).
