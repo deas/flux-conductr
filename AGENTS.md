@@ -102,7 +102,8 @@ cloud-provider-kind and adds Gitea's push hook.
   state there first (`tools/gitea push`), so commit before `cluster-up` or
   `make gitea-push`.
 - The UIs are behind the Gateway (`infrastructure/lib/config/gateway`), one
-  listener per UI; `make cluster-urls` prints them. `tools/kind-ports` keeps
+  listener per UI (Grafana, Hubble UI, Gitea, podinfo); `make cluster-urls`
+  prints them with their logins. `tools/kind-ports` keeps
   only the NodePorts of off parts (30180 Loki); add or change one there, in its HelmRelease and in the README.
 - Other kind clusters (the sibling's, say) share the kubeconfig, and any of
   them may be the current context. So `make test`, `tools/` and the targets
@@ -115,7 +116,7 @@ cloud-provider-kind and adds Gitea's push hook.
 | --- | --- |
 | `make` | List available targets (root `Makefile`) |
 | `make cluster-up` | Bring up the local kind cluster (`GIT_SERVER=gitea` by default) - wraps OpenTofu in `tf/` |
-| `make cluster-urls` | Show the UIs' URLs behind the Gateway |
+| `make cluster-urls` | Show the UIs' URLs behind the Gateway, with their logins |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
 | `make test` | The Baseline check against `kind-flux-conductr` (`BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | The Baseline check's unit tests (no cluster) |
