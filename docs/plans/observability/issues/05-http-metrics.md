@@ -35,7 +35,7 @@ tracing (06) or a working L7 path in Cilium.
 ## Comments
 
 2026-12-21 — Filed after deleting Istio, Kiali and Zipkin (`168f6f4`); see the
-Backlog item on a mesh coming back as an Experiment.
+Backlog item on a mesh coming back as a Trial.
 
 2026-12-21 — Worked, stopped, reverted the policy. Evidence:
 - **Before:** after 60 requests through the Gateway, `hubble_http_requests_total`

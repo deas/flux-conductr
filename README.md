@@ -70,7 +70,7 @@ Its **Core Components**:
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
 
-Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (an **Experiment**). You turn one on by uncommenting its entry in the relevant `kustomization.yaml`, and its source in `infrastructure/lib/sources/kustomization.yaml`:
+Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (a **Trial**). You turn one on by uncommenting its entry in the relevant `kustomization.yaml`, and its source in `infrastructure/lib/sources/kustomization.yaml`:
 
 - Knative (operator, Serving with Contour, Eventing): `infrastructure/lib/knative`, `infrastructure/lib/knative-contour`
 - Loki/Promtail, Kubernetes Event Exporter: `infrastructure/lib/observability`

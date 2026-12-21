@@ -3,7 +3,7 @@
 Status: done
 Blocked by: 01, 03, 05, 06, 07
 
-Align `AGENTS.md`, `README.md` (Core Components, Experiments, URLs),
+Align `AGENTS.md`, `README.md` (Core Components, Trials, URLs),
 `tf/README.md` and `.github/copilot-instructions.md` with the code. Start a
 `docs/TODO.md` Backlog like `argocd-conductr`'s and update
 `docs/agents/issue-tracker.md` accordingly.

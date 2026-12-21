@@ -31,7 +31,7 @@ the shipper would be Shared Components at the same versions.
 ## Acceptance
 
 - [ ] Pod logs and Kubernetes events of `acme` are queryable in Grafana.
-- [ ] Versions match the sibling's; decided Core or Experiment with it.
+- [ ] Versions match the sibling's; decided Core or Trial with it.
 - [ ] `make test` passes.
 
 ## Comments

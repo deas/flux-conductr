@@ -14,10 +14,11 @@ A component the cluster always runs because the platform needs it. Any other
 component is on only while a claimed Ticket backs it.
 _Avoid_: default component, standard stack
 
-**Experiment**:
+**Trial**:
 A component or flow a claimed Ticket backs but the Baseline does not depend
-on; off on a fresh clone.
-_Avoid_: optional, beta
+on; off on a fresh clone. It may graduate to Core Component.
+_Avoid_: optional, beta, Experiment (the sibling `ka0s` uses it for Litmus
+chaos experiments)
 
 **Shared Component**:
 A component this repo and `argocd-conductr` both run; pinned to the same

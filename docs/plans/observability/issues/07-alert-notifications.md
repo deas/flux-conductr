@@ -20,7 +20,7 @@ loud (notifications)" is not met on a fresh clone.
   `monitoring-webhook` app with an `AlertmanagerConfig` receiver
   (`argocd-conductr/apps/infra/monitoring-webhook`). Align with it, or use
   a minimal sink, so firing alerts are visible beyond Prometheus' UI.
-- Slack stays an Experiment for whoever has a webhook.
+- Slack stays a Trial for whoever has a webhook.
 
 The comment in `infrastructure/lib/config/monitoring/kustomization.yaml`
 about a CRD dry-run failure for `AlertmanagerConfig` is probably stale: the

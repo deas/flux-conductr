@@ -31,14 +31,14 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       on containerd 2.x. Here `registry_mirrors` (containerd `hosts.toml`
       mounted into the node) is verified on kind v1.36.4: all four caches
       served the node's pulls. Port it there?
-- [ ] `argocd-conductr`'s experiments 05 (Flux spike) asks "two-flavor repo, or
+- [ ] `argocd-conductr`'s trials 05 (Flux spike) asks "two-flavor repo, or
       a sibling flux-conductr again": answered by
       [ADR 0001](./adr/0001-own-repo-not-a-flux-flavor.md).
 
 - [ ] Istio, Kiali and Zipkin are deleted (1.17, off, superseded by Cilium,
       Hubble and Envoy Gateway; the sibling has none). Should a Ticket need
       mesh identity (mTLS, L7 authz), east-west traffic control or tracing
-      without instrumenting apps, that is a new Experiment, e.g. Istio
+      without instrumenting apps, that is a new Trial, e.g. Istio
       ambient beside Cilium, plus OpenTelemetry and Tempo for traces.
       Kiali's HTTP view is [observability 05](./plans/observability/issues/05-http-metrics.md);
       tracing is [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md).
@@ -66,8 +66,8 @@ decisions.
 - ci-testing: [01 kind-based e2e](./plans/ci-testing/issues/01-kind-based-e2e.md),
   [02 GHA quality gates](./plans/ci-testing/issues/02-gha-quality-gates.md),
   [03 validate SOPS secrets](./plans/ci-testing/issues/03-validate-sops-secrets.md) (fixed by baseline 03)
-- experiments: [01 Crossplane providers](./plans/experiments/issues/01-crossplane-providers.md),
-  [02 manage GitHub](./plans/experiments/issues/02-manage-github.md)
+- trials: [01 Crossplane providers](./plans/trials/issues/01-crossplane-providers.md),
+  [02 manage GitHub](./plans/trials/issues/02-manage-github.md)
 - networking: [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md),
   [02 host access](./plans/networking/issues/02-host-access-secrets-auth.md)
 - observability: [07 alert notifications](./plans/observability/issues/07-alert-notifications.md),

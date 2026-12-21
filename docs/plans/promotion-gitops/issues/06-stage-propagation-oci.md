@@ -2,7 +2,7 @@
 
 Status: needs-triage
 Blocked by: 05
-Type: Experiment
+Type: Trial
 
 The follow-up to 05, closest to the sibling's Rendered Configs: the test
 overlay is `kustomize build`-rendered and pushed with `flux push artifact` to

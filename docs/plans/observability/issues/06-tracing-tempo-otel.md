@@ -1,8 +1,8 @@
 # 06 — Tracing with Tempo and OpenTelemetry (Zipkin's role)
 
-Status: ready-for-human — an Experiment shared with argocd-conductr's observability 04
+Status: ready-for-human — a Trial shared with argocd-conductr's observability 04
 Blocked by: none
-Type: Experiment
+Type: Trial
 
 Zipkin went with Istio, and with it the spans Istio's sidecars created for
 free. Hubble sees connections and requests, not a request's path across
@@ -22,7 +22,7 @@ dashboard).
      rate) - spans for every request through the Gateway, no app change.
    - podinfo's own OpenTelemetry support, so its spans join the Gateway's.
    - Not here: eBPF auto-instrumentation (Grafana Beyla / OpenTelemetry
-     OBI) for apps that emit nothing - its own Experiment.
+     OBI) for apps that emit nothing - its own Trial.
 3. **Service graph from traces:** Tempo's metrics-generator (service graphs,
    span metrics) into Prometheus, shown in Grafana's node graph: the closest
    to Kiali's graph, at L7.
@@ -32,7 +32,7 @@ dashboard).
 - Tempo in both repos: then it is a Shared Component, the same exact version
   in both, and this Ticket and the sibling's 04 move together.
 - Tempo vs the Aspire dashboard (the sibling's open question).
-- Whether tracing becomes Core later, or stays an Experiment off on a fresh
+- Whether tracing becomes Core later, or stays a Trial off on a fresh
   clone.
 
 ## Acceptance

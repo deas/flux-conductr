@@ -2,7 +2,7 @@
 
 Status: needs-triage
 Blocked by: none
-Type: Experiment
+Type: Trial
 
 `argocd-conductr` moves changes between stages with Kargo (its ADR 0001,
 `docs/kargo-promotion.md`): a `wip` commit becomes Freight, flows into `test`

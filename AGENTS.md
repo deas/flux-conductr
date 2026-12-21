@@ -49,7 +49,7 @@ bootstrap.
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
 - `keys/` — public ssh/gpg keys (tracked); private keys are generated there
   and gitignored.
-- `CONTEXT.md` — the terms in use (Baseline, Core Component, Experiment,
+- `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
   Shared Component, Git Server, Tracked Branch, …). `docs/adr/` — decisions.
   `docs/plans/` — Plans and Tickets. `.github/workflows/` — CI.
 - `.sourceignore` limits what flux fetches to `apps/`, `clusters/`,
