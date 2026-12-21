@@ -71,7 +71,9 @@ decisions.
   [04 event exporter](./plans/observability/issues/04-event-exporter.md),
   [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (`ready-for-human`, with the sibling's 04)
 - promotion-gitops: [01 Flagger demo](./plans/promotion-gitops/issues/01-flagger-demo.md) (canary part: baseline 06),
-  [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md)
+  [02 tf plan ChatOps](./plans/promotion-gitops/issues/02-tf-plan-chatops.md),
+  [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md) (Flux-native, in place of the sibling's Kargo),
+  [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
 - tooling-dx: [02 naming](./plans/tooling-dx/issues/02-naming.md),
   [03 fix flux-destroy](./plans/tooling-dx/issues/03-fix-flux-destroy.md) (the target is gone with ADR 0002),
   [04 DRY](./plans/tooling-dx/issues/04-dry.md)
