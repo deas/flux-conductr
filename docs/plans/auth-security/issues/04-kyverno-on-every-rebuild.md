@@ -64,3 +64,11 @@ Kustomizations deletes the HelmRelease while the namespace stays and the
 chart's pre-delete hooks (scale to zero, remove webhooks) can run. The CRDs
 stay by the chart's design (`helm.sh/resource-policy: keep`). Open: a removal
 probe on the cluster showing no Kyverno webhook is left.
+2026-12-22 — Removal probe with the fix, on the running cluster: `73fc4f2`
+removed the three Kyverno Kustomizations; within about 20 s of the
+HelmRelease going, all ten webhooks were gone (the hooks ran). Left: the
+empty `kyverno` namespace and 5 CRDs (resource-policy keep). The revert
+`363afb2` brought all back (22 Kustomizations Ready, ten webhooks, the
+tenant's NetworkPolicy and quota). `make test` passed afterwards (its first
+run failed only on `NodeFilesystemSpaceFillingUp`: the host disk at 91%,
+firing since 18:54, before this change; passed once space was freed).

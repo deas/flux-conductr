@@ -1,6 +1,6 @@
 # 03 — Tetragon runtime security (with the sibling)
 
-Status: in progress — built and checked statically; the proofs on the cluster remain
+Status: in progress — proven on the cluster; one quiet hour and the finding remain
 Blocked by: none
 Type: Trial
 
@@ -50,3 +50,20 @@ three policies; `test` adds Sigkill). Prod's namespace exists only after the
 first release, so its policies are a third resource of the `podinfo-prod`
 ResourceSet (`podinfo-prod-tetragon`, from the Tracked Branch, not the tag).
 `make validate` and `make test-unit` pass. Open: the checks on the cluster.
+2026-12-22 — On the running cluster (no cold rebuild yet):
+- After `make gitea-push`, all 22 Kustomizations Ready: `infra-tetragon`,
+  `apps-podinfo-tetragon-test` and `podinfo-prod-tetragon`; six
+  `TracingPolicyNamespaced`.
+- `kubectl exec ... -- sh` in `podinfo-test`: exit 137 (Sigkill); in
+  `podinfo-prod`: runs, one event. Both seen as `runc`, as the sibling found.
+- A write to `/etc/passwd` from podinfo fails on file permissions (podinfo
+  is not root) before the policy sees it; from a root debug container
+  (`busybox:1.37`) in a prod pod, the write and `su root` matched
+  `sensitive-file-write` and `privilege-gain`. The pod was deleted after.
+- `TetragonPolicyMatched` fired for all four policies that matched, reached
+  the alert sink, and resolved about 10 minutes later.
+- `make test` passed with all of it on.
+- Overhead: agent 9m CPU, 296 MiB; export-stdout 1m, ~0 MiB; operator 1m,
+  16 MiB.
+- No match between 21:40 and 22:17. Open: the full quiet hour, then the
+  finding (to the sibling too: its trials 07 has not run there yet).

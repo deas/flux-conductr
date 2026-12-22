@@ -13,10 +13,10 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
 - [x] An alert fires when podinfo stops answering, so the Baseline catches it
       ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
-- [ ] Turning Kyverno off on a running cluster leaves its webhooks and CRDs
+- [x] Turning Kyverno off on a running cluster leaves its webhooks and CRDs
       behind (harmless for ordinary objects; a rebuild has none). Fix built:
       its namespace is no longer pruned, so the uninstall hooks run; CRDs
-      stay by design. Needs a removal probe
+      stay by design. Proven by a removal probe
       ([auth-security 04](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md)).
 - [x] `main` gets `wip` as one squashed commit with its Tracked Branch
       switched, like the sibling; the real `main` still waits for a human
