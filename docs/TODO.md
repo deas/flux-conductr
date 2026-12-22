@@ -33,7 +33,7 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       it a Shared Component.
 - [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
-      is not Ready and the Baseline is not met. A deploy key Secret, or
+      is not Ready (the Baseline does not check image automation). A deploy key Secret, or
       automation off for GitHub?
 - [x] Every `make -C tf apply` upgraded the Flux Operator release in place
       (Flux records it as `0.65.0+<digest>`, OpenTofu pins `0.65.0`):
