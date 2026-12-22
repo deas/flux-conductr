@@ -6,7 +6,6 @@ resources:
 - podmonitor-envoy-gateway.yaml
 - alert-sink.yaml
 - alertmanagerconfig-sink.yaml
-- prometheusrule-probe.yaml
 # - alertmanagerconfig-global.yaml # Slack, off: needs a webhook (an account)
 # Borrowed at https://github.com/fluxcd/flux2/tree/main/manifests/monitoring/monitoring-config
 configMapGenerator:
