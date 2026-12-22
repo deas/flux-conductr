@@ -1,0 +1,17 @@
+# The newest release tag of podinfo on the Git Server: v<semver>+podinfo,
+# pushed by tools/promote. The build metadata names the app, since a prefix
+# like podinfo/v1.0.0 does not parse as semver. Gitea only: on GitHub this
+# would be a GitHubTag on the GitHub repo.
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: podinfo-releases
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: 1m
+spec:
+  type: GiteaTag
+  url: http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/flux-conductr
+  filter:
+    includeTag: '^v.*\+podinfo$'
+    semver: ">=0.0.0"
+    limit: 1

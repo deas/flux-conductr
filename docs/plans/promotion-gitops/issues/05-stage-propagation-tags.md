@@ -1,6 +1,6 @@
 # 05 — Stage propagation without Kargo: tags as Freight
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 Type: Trial
 
