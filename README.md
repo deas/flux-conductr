@@ -68,8 +68,9 @@ Its **Core Components**:
 - Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
 - Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
 - SOPS secrets (gpg), for parts that need them
-- Kyverno, a **Trial** (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it.
+- Kyverno, a **Trial** (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it. Removing its Kustomizations keeps the `kyverno` namespace, so its uninstall hooks remove its webhooks; the empty namespace and its CRDs stay.
 - Stages without Kargo, a **Trial** ([promotion-gitops 05](./docs/plans/promotion-gitops/issues/05-stage-propagation-tags.md)): a second podinfo runs in `podinfo-test` from every commit, and in `podinfo-prod` from the newest release tag. `tools/promote podinfo 1.2.0` tags what test runs, only if test is Ready at it; `tools/promote podinfo 1.2.1 <older release commit>` rolls back. The Flux Operator's Gitea tag provider and a `ResourceSet` make prod follow the tag.
+- Tetragon, a **Trial** (chart 1.8.0, [trials 03](./docs/plans/trials/issues/03-tetragon-runtime-security.md), at argocd-conductr's values): in `podinfo-test` and `podinfo-prod` it reports a shell or package manager starting, a write to `/etc/passwd`, `shadow`, `sudoers` or cron, and `setuid(0)`/`setgid(0)`; in `podinfo-test` a starting shell is killed. A match fires `TetragonPolicyMatched` for 10 minutes (to the alert sink, and the Baseline fails while it fires); Grafana's "Tetragon policies" dashboard shows matches and the agent's CPU and memory. Events: `kubectl -n kube-system logs ds/tetragon -c export-stdout`.
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
 
@@ -110,8 +111,8 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
 2. `infra-sources` (`apps/infra/sources`)
 3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
-4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway` (after Envoy Gateway)
-5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`
+4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring`, `infra-kyverno` and `infra-tetragon` (after observability), `infra-gateway` (after Envoy Gateway)
+5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`; `apps-podinfo-tetragon-test` (after test and Tetragon), and `podinfo-prod-tetragon` with prod
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 
@@ -156,9 +157,10 @@ The UIs are behind the cluster's one Gateway (Envoy Gateway), one listener each:
 | Grafana   | 3000          |
 | Hubble UI | 8080          |
 | Gitea     | 3030          |
+| Flux      | 9080          |
 | podinfo   | 9898          |
 
-The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`.
+The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`. The Flux UI is the Flux Operator's [web UI](https://fluxoperator.dev/web-ui/): no login, read-only (no Secrets, no actions), reachable by anyone on this host.
 
 Loki, which is off, still publishes a NodePort when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
 

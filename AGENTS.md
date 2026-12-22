@@ -70,7 +70,9 @@ one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 (after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
 `infra-kyverno-policies` → `apps-tenant-demo`; the stages Trial adds
 `apps-podinfo-test` and `apps-podinfo-promotion`, which generates
-`podinfo-prod`. A broken component keeps only
+`podinfo-prod`; the Tetragon Trial adds `infra-tetragon` (after
+observability) → `apps-podinfo-tetragon-test`, and `podinfo-prod-tetragon`
+with prod. A broken component keeps only
 itself and what depends on it from Ready.
 
 - A component whose manifests need another's CRDs (`ServiceMonitor`s, the
@@ -118,7 +120,7 @@ cloud-provider-kind and adds Gitea's push hook.
   state there first (`tools/gitea push`), so commit before `cluster-up` or
   `make gitea-push`.
 - The UIs are behind the Gateway (`apps/infra/gateway`), one
-  listener per UI (Grafana, Hubble UI, Gitea, podinfo); `make cluster-urls`
+  listener per UI (Grafana, Hubble UI, Gitea, Flux, podinfo); `make cluster-urls`
   prints them with their logins. `tools/kind-ports` keeps
   only the NodePorts of off parts (30180 Loki); add or change one there, in its HelmRelease and in the README.
 - Other kind clusters (the sibling's, say) share the kubeconfig, and any of

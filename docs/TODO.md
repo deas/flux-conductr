@@ -14,7 +14,9 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 - [x] An alert fires when podinfo stops answering, so the Baseline catches it
       ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
 - [ ] Turning Kyverno off on a running cluster leaves its webhooks and CRDs
-      behind (harmless for ordinary objects; a rebuild has none)
+      behind (harmless for ordinary objects; a rebuild has none). Fix built:
+      its namespace is no longer pruned, so the uninstall hooks run; CRDs
+      stay by design. Needs a removal probe
       ([auth-security 04](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md)).
 - [x] `main` gets `wip` as one squashed commit with its Tracked Branch
       switched, like the sibling; the real `main` still waits for a human
@@ -36,11 +38,12 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 - [x] Every `make -C tf apply` upgraded the Flux Operator release in place
       (Flux records it as `0.65.0+<digest>`, OpenTofu pins `0.65.0`):
       `tf/main.tf` now ignores the version after bootstrap; Flux upgrades it.
-- [ ] A Flux UI to replace the retired Weave GitOps: the Flux Operator
+- [x] A Flux UI to replace the retired Weave GitOps: the Flux Operator
       0.65.0 already serves its [web UI](https://fluxoperator.dev/web-ui/)
       (chart default `web.enabled: true`, `svc/flux-operator` port 9080).
-      Routing it is one Gateway listener and one `HTTPRoute`; decide on
-      access first (it has no auth by default).
+      Routed as the Gateway's `flux` listener (port 9080), as shipped: no
+      login, read-only (the user's choice, 2026-12-22; login via Gitea OIDC
+      would need a baseURL known before the Gateway's IP is).
 - [ ] Terraform CRs (`modules/hello`, `modules/datadog`) come back only on
       [tofu-controller](https://github.com/flux-iac/tofu-controller).
 - [ ] `argocd-conductr`: its Backlog asks to verify the registry-cache example
@@ -86,5 +89,5 @@ status and decisions.
 Ready for an agent: promotion-gitops
 [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
 (05, with tags, is done; 06 ends by comparing the two for the ADR);
-trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
-[03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
+trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
+In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
