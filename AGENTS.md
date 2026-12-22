@@ -37,8 +37,9 @@ bootstrap.
   stages (a Trial): every commit lands in `stages/test`, and prod runs
   `stages/prod` as of the newest `v<semver>+podinfo` tag on the Git Server,
   which `tools/promote` pushes only for a revision test runs Ready (or an
-  earlier release, the rollback). Off parts (Terraform CRs, Slack) stay
-  commented in their `kustomization.yaml`.
+  earlier release, the rollback); `podinfo/tetragon` holds Tetragon's
+  policies for both stages. `tenant-demo` is the tenant Kyverno guards. Off
+  parts (Terraform CRs, Slack) stay commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be
   confused with `tf/`.
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
