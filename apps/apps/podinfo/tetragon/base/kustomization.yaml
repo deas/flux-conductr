@@ -1,0 +1,9 @@
+# The detection policies (argocd-conductr's apps/infra/tetragon-policies/base),
+# namespaced: a policy reaches only the pods of the namespace an overlay puts
+# it in. Their CRDs come with Tetragon (apps/infra/tetragon).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - shell-or-package-manager.yaml
+  - sensitive-file-write.yaml
+  - privilege-gain.yaml

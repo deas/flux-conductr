@@ -7,3 +7,5 @@ resources:
   - stages/test
   - stages/prod
   - promotion
+  - tetragon/test
+  - tetragon/prod

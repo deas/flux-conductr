@@ -125,3 +125,16 @@ spec:
   dependsOn:
     - name: infra-kyverno
   path: ./apps/infra/kyverno-policies
+---
+# A Trial (trials 03): Tetragon comes up with every cold rebuild.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-tetragon
+  namespace: flux-system
+spec:
+  # Its ServiceMonitors and alert need kube-prometheus-stack.
+  dependsOn:
+    - name: infra-observability
+  path: ./apps/infra/tetragon
+  wait: true

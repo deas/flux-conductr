@@ -36,3 +36,20 @@ spec:
         prune: true
         wait: true
         timeout: 5m
+    # Tetragon's policies for prod (trials 03), from the Tracked Branch, not
+    # the tag: a rollback keeps them.
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: podinfo-prod-tetragon
+        namespace: flux-system
+      spec:
+        interval: 10m
+        sourceRef:
+          kind: GitRepository
+          name: flux-system
+        path: ./apps/apps/podinfo/tetragon/prod
+        prune: true
+        dependsOn:
+          - name: podinfo-prod
+          - name: infra-tetragon

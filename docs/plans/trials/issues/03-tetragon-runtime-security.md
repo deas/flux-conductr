@@ -1,6 +1,6 @@
 # 03 — Tetragon runtime security (with the sibling)
 
-Status: ready-for-agent
+Status: in progress — built and checked statically; the proofs on the cluster remain
 Blocked by: none
 Type: Trial
 
@@ -43,3 +43,10 @@ The same here, at the sibling's chart and values (its `main` `0dbf8ea`):
 2026-12-22 — Decision: file it here, build it after the sibling.
 2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. It comes up with every rebuild, not as a commented Kustomization.
 2026-12-22 — The sibling picked chart 1.8.0 and its values (`main` `0dbf8ea`; its Ticket is still `ready-for-agent`, not yet proven on its cluster). Decision: ready-for-agent here, mirrored on podinfo's stages.
+2026-12-22 — Built: `apps/infra/tetragon` (HelmRelease on the `cilium`
+HelmRepository, the sibling's values; the `TetragonPolicyMatched` rule and the
+dashboard in `monitoring`) and `apps/apps/podinfo/tetragon` (the sibling's
+three policies; `test` adds Sigkill). Prod's namespace exists only after the
+first release, so its policies are a third resource of the `podinfo-prod`
+ResourceSet (`podinfo-prod-tetragon`, from the Tracked Branch, not the tag).
+`make validate` and `make test-unit` pass. Open: the checks on the cluster.

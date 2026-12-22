@@ -1,0 +1,8 @@
+# A Trial (trials 03): runtime security in podinfo's stages, at
+# argocd-conductr's chart and values (its trials 07). The agent, its alert and
+# dashboard; the policies are apps/apps/podinfo/tetragon.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - release-tetragon.yaml
+  - monitoring

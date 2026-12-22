@@ -1,0 +1,10 @@
+# Detection only. Applied from the Tracked Branch, not the release tag, by
+# the Kustomization the podinfo-prod ResourceSet generates with prod.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: podinfo-prod
+# The namespace in the name: an exec event can carry no pod, so metrics and
+# events tell the namespaces apart by policy name
+nameSuffix: -podinfo-prod
+resources:
+  - ../base
