@@ -92,9 +92,12 @@ itself and what depends on it from Ready.
   the Flux Operator and the `FluxInstance` (`envs/local/flux-system/`)
   and Gitea (`apps/infra/gitea/release-gitea.yaml`). Changes there
   affect bootstrap as well as flux.
-- Shared Components (cilium, kube-prometheus-stack, metrics-server, Envoy
-  Gateway, Gitea, the kind node image) stay at `argocd-conductr`'s exact
-  versions: a bump in one repo is a Ticket in the other.
+- Shared Components stay at `argocd-conductr`'s exact versions: a bump in
+  one repo is a Ticket in the other. The list, with where each pin sits in
+  both repos, is argocd-conductr's `test/shared-components.yaml`; its
+  `make shared-pins` reads this repo's `wip` on GitHub and fails on any
+  mismatch. Moving or renaming a pinned file or field here breaks that
+  check, so change the list there in step.
 
 ## Bootstrap: one entrypoint
 
