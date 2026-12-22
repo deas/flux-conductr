@@ -101,6 +101,31 @@ spec:
   path: ./apps/infra/gateway
   wait: true
 ---
+# A Trial (auth-security 03, 04): Kyverno comes up with every cold rebuild.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-kyverno
+  namespace: flux-system
+spec:
+  # Its ServiceMonitors need kube-prometheus-stack.
+  dependsOn:
+    - name: infra-observability
+  path: ./apps/infra/kyverno
+  wait: true
+---
+# A Trial (auth-security 03, 04): Kyverno comes up with every cold rebuild.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-kyverno-policies
+  namespace: flux-system
+spec:
+  # Its policies need Kyverno's CRDs.
+  dependsOn:
+    - name: infra-kyverno
+  path: ./apps/infra/kyverno-policies
+---
 # A Trial (trials 03): Tetragon comes up with every cold rebuild.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
