@@ -1,0 +1,48 @@
+# Flux's multi-tenancy lock-down for tenant namespaces: sources only from the
+# in-cluster Gitea, and Kustomizations and HelmReleases reconcile as the
+# tenant's own service account, with no sources from other namespaces.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: flux-tenant-sources
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        flux-conductr.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: [source.toolkit.fluxcd.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [gitrepositories, ocirepositories, helmrepositories, buckets]
+  validations:
+    - expression: >-
+        object.kind == 'GitRepository' &&
+        object.spec.url.startsWith('http://gitea-http.gitea.svc.cluster.local:3000/')
+      message: tenants take sources only from the in-cluster Gitea (a GitRepository)
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: flux-tenant-reconcilers
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        flux-conductr.dev/tenant: "true"
+    resourceRules:
+      - apiGroups: [kustomize.toolkit.fluxcd.io, helm.toolkit.fluxcd.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [kustomizations, helmreleases]
+  validations:
+    - expression: object.spec.?serviceAccountName.orValue('') != ''
+      message: tenant Kustomizations and HelmReleases set spec.serviceAccountName
+    - expression: >-
+        object.spec.?sourceRef.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace &&
+        object.spec.?chart.?spec.?sourceRef.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace
+      message: tenants use sources from their own namespace only

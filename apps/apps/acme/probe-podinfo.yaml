@@ -1,0 +1,31 @@
+# Is podinfo answering? Between rollouts nothing else asks: the canary checks
+# run only during one. A firing alert fails the Baseline check (make test).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: podinfo
+spec:
+  interval: 15s
+  module: http_2xx
+  prober:
+    url: prometheus-blackbox-exporter.monitoring.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - http://podinfo.acme.svc.cluster.local:9898/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: podinfo-reachability
+spec:
+  groups:
+    - name: podinfo
+      rules:
+        - alert: PodinfoUnreachable
+          expr: probe_success{job="probe/acme/podinfo"} == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: podinfo does not answer on podinfo.acme:9898

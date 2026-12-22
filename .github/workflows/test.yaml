@@ -12,8 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
-      - name: Setup tools
-        uses: ./.github/actions/tools
+        uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.14 # the mise version
+          install: true # [default: true] run `mise install`
       - name: Validate manifests
-        run: ./scripts/validate.sh
+        run: ./tools/validate.sh

@@ -1,109 +1,207 @@
-# Flux Conductr - GitOps Everything 🧪
+<a id="readme-top"></a>
+
+<br />
+<div align="center">
+
+<h3 align="center">Flux Conductr - GitOps Everything 🧪</h3>
+
+  <p align="center">
+    <br />
+    <a href="https://github.com/deas/flux-conductr/issues/new?labels=bug">Report Bug</a>
+    ·
+    <a href="https://github.com/deas/flux-conductr/issues/new?labels=enhancement">Request Feature</a>
+  </p>
+</div>
+
+<!-- TABLE OF CONTENTS -->
+<details>
+  <summary>Table of Contents</summary>
+  <ol>
+    <li><a href="#about-the-project">About The Project</a></li>
+    <li>
+      <a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#usage">Usage</a></li>
+        <li><a href="#local-endpoints">Local Endpoints</a></li>
+        <li><a href="#validation--ci">Validation / CI</a></li>
+      </ul>
+    </li>
+    <li><a href="#todo">TODO</a></li>
+    <li><a href="#known-issues">Known Issues</a></li>
+    <li><a href="#references">References</a></li>
+    <li><a href="#license">License</a></li>
+  </ol>
+</details>
+
+## About The Project
 
 The primary goal of this project is to exercise and experiment with [flux](https://fluxcd.io/) based [GitOps](https://gitops.tech) deployment covering the cycle - up to production via promotion, if you want to. Experimentation and production do not have to conflict.
 
-The change process starts at localhost. Hence, we consider localhost experience (`kind` and maybe `k3s` soon) very important. That aim is reflected by the way we expose services locally. There is another strong emphasis on fast feedback. We want things to be available quickly. That includes issues surfacing. Hence, we deeply care about observability. 
+The change process starts at localhost. Hence, we consider localhost experience (`kind` and maybe `k3s` soon) very important. That aim is reflected by the way we expose services locally. There is another strong emphasis on fast feedback. We want things to be available quickly. That includes issues surfacing. Hence, we deeply care about observability.
 
-Many elements should be useful in CI context. Most things however, should play nice on produtive environments as well.
+Many elements should be useful in CI context. Most things however, should play nice on productive environments as well.
 
-This repo is mostly based on [flux2-kustomize-helm-example](https://github.com/fluxcd/flux2-kustomize-helm-example). The docs over there should still be pretty accurate.
+This repo is mostly based on [flux2-kustomize-helm-example](https://github.com/fluxcd/flux2-kustomize-helm-example). The docs over there should still be pretty accurate. Its sibling project [argocd-conductr](https://github.com/deas/argocd-conductr) does the same with Argo CD.
 
-At the moment, we cover deployments of:
-- Terraform resources (via `tf-controller`)
-- Cilium
-- Metallb
-- Knative
-- Istio/Zipkin/Kiali
-- Contour
-- Kube-Prometheus
-- Loki/Promtail
-- Flagger
-- Flamingo/Flux Subsystem for Argo
-- Traefik
-- WeaveWorks GitOps
-- External Secrets
-- CSI Secrets
-- AWS Credentials Sync
-- SOPS Secrets
-- Alerting/Notifications via Slack/MS Teams
-- Image Reflector/Image Automation
+### Goals
 
-Beyond that, we aim at exploring:
-- CrossPlane (Cloud Provider AWS/Azure/GCP appear to make most sense, Terraform least)
+- Speed : A fast cycle from localhost to production 🚀
+- Fail early and loud (notifications)
+- Simplicity
+- Composability
 
+### Features
 
-## Bootrapping
-Encryption keys are required for Image Automation and default gpg (sops) based secrets.
+The `local` cluster (`envs/local`) is the one that is actively maintained. A fresh clone reaches the **Baseline** (see [`CONTEXT.md`](./CONTEXT.md)) without any cloud account: every Flux `Kustomization`, `HelmRelease` and source `Ready`, no alert firing but `Watchdog`. `make test` checks it.
 
-To get started, generate encryption keys for ssh/gpg:
+Its **Core Components**:
 
-```shell
-./script/gen-keys.sh
+- Flux, installed and upgraded by the [Flux Operator](https://fluxcd.control-plane.io/operator/) from a `FluxInstance` in git ([ADR 0002](./docs/adr/0002-flux-operator-instead-of-bootstrap.md))
+- Gitea, the in-cluster Git Server Flux syncs from by default, with a push hook (Flux `Receiver`); Flux posts each sync result back to it as a commit status, so a failing commit is marked red
+- Cilium (CNI, kube-proxy replacement, Hubble UI). OpenTofu installs it at bootstrap, then Flux takes it over.
+- Envoy Gateway: the cluster's one Gateway, its LoadBalancer IP from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind) on the host
+- Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards, and the Gateway's per-route metrics
+- Blackbox exporter: probes podinfo, so an app that stops answering fires an alert and fails the Baseline
+- Metrics Server
+- Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
+- Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
+- SOPS secrets (gpg), for parts that need them
+
+Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
+
+Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (a **Trial**). Each has a folder under `apps/infra/` (or a commented entry in its `kustomization.yaml`). You turn one on by adding a Kustomization for it to `envs/local/infrastructure.yaml` and uncommenting its source in `apps/infra/sources/kustomization.yaml`:
+
+- Knative (operator, Serving with Contour, Eventing): `apps/infra/knative`, `apps/infra/knative-contour`, `apps/infra/knative-config`
+- Loki/Promtail, Kubernetes Event Exporter: `apps/infra/observability`
+- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
+- External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
+- Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
+- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo, MetalLB and external-mdns (replaced by cloud-provider-kind)
+- Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md)): uncomment `infra-kyverno`, `infra-kyverno-policies` and `apps-tenant-demo` in `envs/local/` and its source. Namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) then run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off.
+- Crossplane, kept for learning: a spike Ticket ([trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
+
+Beyond deployments, we feature:
+
+- `mise` pinning every tool, locally and in CI
+- `make` based tasks
+- Github Actions integration
+
+### Repository Layout
+
 ```
-Add public deployment key to github. You may also want to disable github actions to start.
-```
-gh repo deploy-key add ...
+envs/local/                Flux entrypoint: one Kustomization per component and app
+  flux-system/             The Flux Operator, the FluxInstance, the Git Server's Receiver
+apps/
+  infra/<component>/       Platform components (HelmReleases, sources, configs); off ones too
+  apps/<app>/              Apps (podinfo with its canary; its image automation)
+modules/                   Terraform modules for tofu-controller (off)
+tf/                        OpenTofu bootstrap: kind + cilium + Flux Operator + Gitea + FluxInstance
+test/                      The Baseline check (Go, `make test`)
+tools/                     Git Server, port picking, keys, manifest validation
+keys/                      Public ssh/gpg keys (private keys are generated here, gitignored)
+docs/                      ADRs, Plans and Tickets, the Backlog (the terms in use are in CONTEXT.md)
 ```
 
+On `local`, the Flux `Kustomization`s reconcile in this order:
 
-There is a `terraform` + `kind` based bootstrap in [`tf`](./tf):
+1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
+2. `infra-sources` (`apps/infra/sources`)
+3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
+4. `infra-cilium`, `infra-metrics-server` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
+5. `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`
 
-```shell
-cp sample.tfvars terraform.tfvars
-# Set proper values in terraform.tfvars
-terraform apply
-```
-Alternatively, you can bootstrap or even upgrade an existing cluster (be sure to have current kube context set properly). Also, make sure `flux --version` shows desired version.
+`dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Getting Started
+
+### Prerequisites
+
+- `make`
+- `docker` (for `kind`)
+- `mise` (`make install-tools` installs everything pinned in [`.tool-versions`](./.tool-versions): OpenTofu, `kubectl`, Flux CLI, Go, `yq`, ...)
+- `gpg` and `ssh-keygen` only for SOPS secrets of your own; `gh` only for GitHub as the Git Server
+
+### Usage
+
+The root [`Makefile`](./Makefile) is the entrypoint. Run `make` for the full list of targets. The **Clusters** section brings everything up from scratch via the OpenTofu module in [`./tf`](./tf), which it drives for you:
 
 ```sh
-./scripts/flux-bootstrap.sh
+make cluster-up      # kind -> cilium -> Flux Operator -> Gitea -> FluxInstance
+make cluster-urls    # the UIs behind the Gateway, with their logins
+make test            # the Baseline check against the live cluster
+make cluster-down    # tear the cluster back down, and forget its kube context
 ```
 
-## Known Issues
-- knative challenging (Some bits need `kustomize.toolkit.fluxcd.io/substitute: disabled` in our context, other things need tweaks to upstream yaml to play with GitOps "... configured")
+`cluster-up` reads [`tf/sample.tfvars`](./tf/sample.tfvars), which works as is: no keys, no cloud account. Local settings (registry mirrors, mounts, ...) go into the optional, gitignored `tf/terraform.tfvars`. If you want to see what a target will do before running it, dry-run it first: `make -n cluster-up`.
 
-### Speed / Registries
-We want lifecycle of things (Create/Destroy) to be as fast as possible. Pulling images can slow things down significantly. Contrary docker a host based solution (such as `k3s`), challenges are harder with `kind`. Make sure to understand your the defails of your painpoints before implementing your solution.
+**The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed, and the push rewrites the repo URLs on Gitea's copy only (`tools/gitops-push`). Image automation commits to that copy too; the next `make gitea-push` overwrites them, and automation writes them again. `make cluster-up GIT_SERVER=github` syncs this public repo from GitHub instead, and `GIT_SERVER=<url>` any other.
 
-- [Local Registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
-- [Pull-through Docker registry on Kind clusters](https://maelvls.dev/docker-proxy-registry-kind/) (`registry:2` supports only one registry per instnance)
-- `kind load` may address some use cases
-- Remove everything in `kind` installed by flux (so we can rebuild from cached images). (s. `make flux-destroy`)
+The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). `main` gets `wip` as one squashed commit: `make squash-to-main` makes it locally with the branch switched to `main`, and pushing it is up to you; `make test-unit` fails when the branch settings name different branches. Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
+
+**SOPS.** Nothing enabled is encrypted. Parts that bring encrypted secrets need the private key at `keys/flux-conductr-priv.asc` (`make gen-keys`, or `make import-keys`; a new key needs its fingerprint in [`.sops.yaml`](./.sops.yaml) and the secrets re-encrypted). OpenTofu puts it into the `sops-gpg` Secret, which is empty without it.
+
+**Images.** We want the lifecycle of things (create/destroy) to be fast, and pulling images slows it down. If your machine runs [pull-through caches](https://maelvls.dev/docker-proxy-registry-kind/) on the `kind` Docker network (`make -C tf run-registry-proxy` starts one `registry:2` per upstream), point the kind node at them with `registry_mirrors` in `tf/terraform.tfvars` (example in `tf/sample.tfvars`). OpenTofu writes a containerd `hosts.toml` per registry; containerd falls back to the upstream when a cache is down. Changing the mirrors recreates the cluster on its next apply. For images you build: the [local registry](https://kind.sigs.k8s.io/docs/user/local-registry/) (`make -C tf run-registry`) or `kind load`.
+
+### Local Endpoints
+
+The UIs are behind the cluster's one Gateway (Envoy Gateway), one listener each:
+
+| UI        | Listener port |
+|-----------|---------------|
+| Grafana   | 3000          |
+| Hubble UI | 8080          |
+| Gitea     | 3030          |
+| podinfo   | 9898          |
+
+The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`.
+
+Loki, which is off, still publishes a NodePort when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
+
+### Validation / CI
+
+```shell
+make test       # the Baseline check against kind-flux-conductr, whatever the current context (BASELINE_SETTLE_TIMEOUT, default 20m)
+make test-unit  # its unit tests only
+make validate   # tools/validate.sh: yq + kustomize build + kubeconform for all manifests
+make fmt        # tofu fmt --check --recursive
+make lint       # go vet + tflint --recursive
+```
+
+GitHub workflows (tools provisioned with `jdx/mise-action`):
+- **Pull Request** (`pr.yml`): runs `make fmt`, `make lint` and `make test-unit`
+- **test** (`test.yaml`): runs `tools/validate.sh`
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## TODO
-- Naming?
-- [json error during kustomizationResourceDiff](https://github.com/kbst/terraform-provider-kustomization/issues/219) / Fix `make flux-destroy`
-- Deduplicate/Dry things
-- ~~Setup "envs" properly / remove literals~~
-- Flux Dashboard
-- [Grafana/Prometheus](https://fluxcd.io/flux/guides/monitoring/)?
-- Demo: Flagger/Rolling/Blue/Green/Canary
-- Improve Github Actions Quality Gates
-- ~~Borrow bits from Tanzu? (Does not appear to make sense in flux focused context)~~
-- Manage github with `terraform`/crossplane
-- babashka scripting?
-- `tfctl` app/`terraform` plan approval via ChatOps (Slack?)
-- Basic sops/lastpass/github key managment?
-- ~~knative?~~
-- ~~Replace Contour with Istio~~ ?
-- ~~Contour appears to play with knative, kind and flux! (use from bitnami)~~
-- Provide tool to wipe (shipping) encrypted secrets
-- Default to auto update everything?
-- ~~Leverage `metallb.universe.tf/allow-shared-ip: "flux-conductr"` annotation to share/simplify IP address usage~~
-- External (M)DNS
-- Migrate zipkin to helm / Replace with tempo
-- Introduce Kyverno
-- Enable Flagger/Knative with Istio
-- ~~Enable Alerting to Slack/Discord (needs [alertmanager-discord](https://github.com/masgustavos/alertmanager-discord))~~
-- ~~Integrate Cilium Metrics/Monitoring~~
-- [tf-controller : failed to verify artifact: computed checksum](https://github.com/weaveworks/tf-controller/issues/557)
-- Consider migrating `make` to [`just`](https://github.com/casey/just)
-- Introduce [`resmoio/kubernetes-event-exporter`](https://github.com/resmoio/kubernetes-event-exporter)
-- The `infra` / `config` `Kustomization` naming borrowed from `flux2-kustomize-helm-example` is not ideal. It's mostly about dependencies. Hence, the `wave` terminology from `argcocd` might be a bit better. Also, it is about concurrency.
-- ~~[Hubble UI displays Trying to reconnect streams and Datastream has failed on UI backend: EOF #21582](https://github.com/cilium/cilium/issues/21582)~~
-- Provide easy (make based) access to docker port mappings to host services / secrets + auth
 
-## Misc/Random Bits
-- ~~[Kind cluster with Cilium and no kube-proxy](https://medium.com/@charled.breteche/kind-cluster-with-cilium-and-no-kube-proxy-c6f4d84b5a9d)~~
+The Backlog is [`docs/TODO.md`](./docs/TODO.md); Plans and their Tickets live in [`docs/plans/`](./docs/plans/), one folder per area.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Known Issues
+
+- knative challenging (Some bits need `kustomize.toolkit.fluxcd.io/substitute: disabled` in our context, other things need tweaks to upstream yaml to play with GitOps "... configured")
+
+## References
+
+- [Flux Operator](https://fluxcd.control-plane.io/operator/)
+- [Flux monitoring guide](https://fluxcd.io/flux/guides/monitoring/) and [flux2-monitoring-example](https://github.com/fluxcd/flux2-monitoring-example)
+- [Flagger with the Gateway API](https://docs.flagger.app/tutorials/gatewayapi-progressive-delivery)
 - [Cilium Grafana Observability Demo](https://github.com/isovalent/cilium-grafana-observability-demo)
-- [Install Knative using quickstart](https://knative.dev/docs/getting-started/quickstart-install/)
+- [Kind cluster with Cilium and no kube-proxy](https://medium.com/@charled.breteche/kind-cluster-with-cilium-and-no-kube-proxy-c6f4d84b5a9d)
+
+## Contributing
+
+If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## License
+
+Distributed under the Apache License 2.0. See [`LICENSE`](./LICENSE) for more information.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>

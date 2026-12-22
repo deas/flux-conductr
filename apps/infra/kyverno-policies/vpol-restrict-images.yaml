@@ -1,0 +1,39 @@
+# Guarded namespaces (label flux-conductr.dev/guarded) run pinned images from
+# an allow-list. Deny: Flux's apply of a Deployment that breaks it fails.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-images
+spec:
+  validationActions:
+    - Deny
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        flux-conductr.dev/guarded: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image)
+    - name: registries
+      expression: "['ghcr.io/stefanprodan/', 'ghcr.io/fluxcd/']"
+  validations:
+    - expression: variables.images.all(i, variables.registries.exists(r, i.startsWith(r)))
+      messageExpression: "'images must come from ' + variables.registries.join(', ')"
+    - expression: >-
+        variables.images.all(i, i.contains('@sha256:') ||
+          (i.split('/')[size(i.split('/')) - 1].contains(':') && !i.endsWith(':latest')))
+      message: images must be pinned to a tag other than latest, or to a digest

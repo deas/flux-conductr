@@ -1,32 +1,71 @@
-# terraform infra for flux conductr
+# opentofu infra for flux conductr
+
+Creates a `kind` cluster (Cilium as CNI with kube-proxy disabled, kubeadm
+patches so kube-prometheus can scrape control plane metrics, optionally
+pull-through registry caches and a CoreDNS hosts patch), then installs what
+Flux takes over afterwards, each read from the file Flux manages it from:
+Cilium (`../apps/infra/cilium/release-cilium.yaml`), the Flux
+Operator (`../envs/local/flux-system/flux-operator.yaml`), Gitea
+(`../apps/infra/gitea/release-gitea.yaml`, with `git_server = "gitea"`)
+and, after pushing the current branch to Gitea (`../tools/gitea push`) and
+giving Flux a token to post commit statuses (`../tools/gitea status-token`), the
+`FluxInstance` (`../envs/local/flux-system/flux-instance.yaml`, its sync
+URL set to the chosen Git Server). See ADR 0002.
 
 ## Usage
+
+The root `Makefile` is the front door (`make cluster-up`, `make cluster-down`,
+`make cluster-urls`); it selects the workspace and runs this directory's
+`make apply` / `make quick-destroy`. Run those directly only for the cases it
+does not cover:
+
 ```shell
-cp sample.tfvars terraform.tfvars
-# Set proper values in terraform.tfvars
-terraform apply
+make apply                        # TFVARS defaults to sample.tfvars; runs tofu init first if needed
+make apply TFVARS=other.tfvars
+make quick-destroy
 ```
+
+Prefer `make apply` over a plain `tofu apply`: it creates `kind_cluster.default`
+first, then reconciles the rest, and it passes the host ports.
+
+`sample.tfvars` works as is: no keys are needed. The SOPS key
+(`sops_gpg_key_path`) goes into the `sops-gpg` Secret when the file exists;
+the Secret is empty otherwise. `terraform.tfvars` is optional and gitignored;
+tofu auto-loads it before the var-file, so put local settings there
+(`registry_mirrors`, mounts, `dns_hosts`, see the comments in
+`sample.tfvars`). The var-file wins where both set a value. Changing
+`registry_mirrors` recreates the cluster on its next apply.
+
+The UIs are behind the cluster's Gateway, not NodePorts. `make apply` only
+publishes the NodePorts of off parts (Loki) on host
+ports picked once per checkout and workspace (kept in
+`.port-<workspace>-<service>`, see `../tools/kind-ports`); `make urls` prints
+them. If something else holds a kept port the apply refuses; `make
+repick-ports` picks new ones, and the next apply recreates the cluster on
+them.
+
+Other targets (`make help`): `generate-docs`, `docker-update-restart`, `run-registry-proxy`,
+`run-registry` (host port kept in `.registry-port`).
+
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
-| additional\_keys | n/a | `map(any)` | `{}` | no |
-| cilium\_helmrelease\_path | n/a | `string` | `"../infrastructure/lib/config/cilium/release-cilium.yaml"` | no |
-| dns\_hosts | n/a | `map(string)` | `null` | no |
-| extra\_mounts | n/a | `list(map(string))` | `[]` | no |
-| extra\_port\_mappings | n/a | `list(map(string))` | <pre>[<br>  {<br>    "container_port": 30080,<br>    "host_port": 3000<br>  },<br>  {<br>    "container_port": 30180,<br>    "host_port": 3100<br>  },<br>  {<br>    "container_port": 30280,<br>    "host_port": 9411<br>  },<br>  {<br>    "container_port": 30380,<br>    "host_port": 10080<br>  },<br>  {<br>    "container_port": 30480,<br>    "host_port": 10180<br>  },<br>  {<br>    "container_port": 30580,<br>    "host_port": 10280<br>  }<br>]</pre> | no |
-| flux\_kustomization\_path | n/a | `string` | `"../clusters/local/flux-system"` | no |
-| id\_rsa\_fluxbot\_ro\_path | n/a | `string` | `null` | no |
-| id\_rsa\_fluxbot\_ro\_pub\_path | n/a | `string` | `null` | no |
-| kind\_cluster\_image | n/a | `string` | `"kindest/node:v1.25.8"` | no |
+| ---- | ----------- | ---- | ------- | :------: |
+| containerd\_config\_patches | Extra containerd config patches for the kind node | `list(string)` | `[]` | no |
+| dns\_hosts | Extra CoreDNS host entries, IP => name | `map(string)` | `null` | no |
+| extra\_mounts | Extra mounts for the kind node | `list(map(string))` | `[]` | no |
+| extra\_port\_mappings | NodePorts published on the host; `make apply` passes the ports kept for this checkout (../tools/kind-ports) | `list(map(string))` | `[]` | no |
+| git\_server | Where Flux syncs from: gitea (the in-cluster Git Server, pushed the current branch), github, or a repo URL | `string` | `"gitea"` | no |
+| kind\_cluster\_image | The kind node image, a Shared Component: keep it at argocd-conductr's | `string` | `"kindest/node:v1.36.4"` | no |
 | kind\_cluster\_name | Cluster name | `string` | `"flux-conductr"` | no |
-| metallb | n/a | `bool` | `false` | no |
+| registry\_mirrors | Pull-through caches for the kind node, registry host => mirror URL, e.g. { "docker.io" = "http://docker-proxy:5000" }. Per machine: set them in the gitignored terraform.tfvars. | `map(string)` | `{}` | no |
+| sops\_gpg\_key\_path | The SOPS GPG private key (an Out-of-git Input). Without the file the sops-gpg Secret is empty. | `string` | `"../keys/flux-conductr-priv.asc"` | no |
 
 ## Outputs
 
 | Name | Description |
-|------|-------------|
-| cluster | Object describing the whole created project |
-
+| ---- | ----------- |
+| cluster | The kind cluster (a list, as tools read it) |
+| gitops\_repo\_url | The URL Flux syncs from |
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->

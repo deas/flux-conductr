@@ -1,0 +1,30 @@
+# Guarded namespaces' workloads declare CPU and memory requests. Audit: a
+# violation shows as a PolicyReport, nothing is refused.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests
+spec:
+  validationActions:
+    - Audit
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        flux-conductr.dev/guarded: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        object.spec.containers.all(c, 'cpu' in c.?resources.?requests.orValue({}) &&
+          'memory' in c.?resources.?requests.orValue({}))
+      message: containers must set CPU and memory requests

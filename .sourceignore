@@ -6,9 +6,7 @@
 
 # Include manifest directories
 !/apps/
-!/clusters/
-!/infrastructure/
-!/chart-hacks/
+!/envs/
 
 # Include terraform directories
 !/modules/

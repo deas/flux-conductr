@@ -1,0 +1,17 @@
+# podinfo's own request metrics (http_request_duration_seconds), per pod, so
+# the canary's metric checks can tell its pods from the primary's
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: podinfo
+spec:
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - podinfo
+          - podinfo-primary
+  podMetricsEndpoints:
+    - port: http-metrics
+      interval: 15s

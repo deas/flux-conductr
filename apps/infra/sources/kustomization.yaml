@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flux-system
+# The sources of the Core Components. An off part's source comes back with it.
+resources:
+  - cilium.yaml
+  - gitea.yaml
+  - prometheus-community.yaml
+  - metrics-server.yaml
+  - podinfo.yaml
+  - envoy-gateway.yaml
+  - flagger.yaml
+  # - kyverno.yaml # a Trial, auth-security 03
+  # - bitnami.yaml
+  # - secrets-store-csi-driver.yaml
+  # - external-secrets.yaml
+  # - crossplane.yaml
+  # - gitops-demos.yaml
+  # - grafana.yaml
+  # - fsa.yaml
+  # - deas.yaml
+  # - secret-aws.yaml
+  # - acme-credentials.yaml # a private chart repository on ECR

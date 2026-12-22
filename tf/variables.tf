@@ -1,8 +1,3 @@
-#variable "github_token" {
-#  type        = string
-#  description = "github token"
-#}
-
 variable "kind_cluster_name" {
   type        = string
   description = "Cluster name"
@@ -10,112 +5,49 @@ variable "kind_cluster_name" {
 }
 
 variable "kind_cluster_image" {
-  type    = string
-  default = "kindest/node:v1.27.3"
+  type        = string
+  description = "The kind node image, a Shared Component: keep it at argocd-conductr's"
+  default     = "kindest/node:v1.36.4"
 }
 
-variable "cilium_helmrelease_path" {
-  type    = string
-  default = "../infrastructure/lib/config/cilium/release-cilium.yaml"
+variable "git_server" {
+  type        = string
+  description = "Where Flux syncs from: gitea (the in-cluster Git Server, pushed the current branch), github, or a repo URL"
+  default     = "gitea"
+}
+
+variable "sops_gpg_key_path" {
+  type        = string
+  description = "The SOPS GPG private key (an Out-of-git Input). Without the file the sops-gpg Secret is empty."
+  default     = "../keys/flux-conductr-priv.asc"
+}
+
+variable "registry_mirrors" {
+  type        = map(string)
+  description = "Pull-through caches for the kind node, registry host => mirror URL, e.g. { \"docker.io\" = \"http://docker-proxy:5000\" }. Per machine: set them in the gitignored terraform.tfvars."
+  default     = {}
 }
 
 variable "containerd_config_patches" {
-  type    = list(string)
-  default = []
-}
-
-/*
-variable "cilium_version" {
-  type    = string
-  default = "1.13.1"
-}
-
-variable "github_init" {
-  type        = bool
-  default     = false
-  description = "Initialize github files"
-}
-*/
-
-variable "id_rsa_fluxbot_ro_path" {
-  type    = string
-  default = null
-}
-
-variable "id_rsa_fluxbot_ro_pub_path" {
-  type    = string
-  default = null
-}
-
-variable "additional_keys" {
-  type    = map(any)
-  default = {}
-}
-
-variable "flux_kustomization_path" {
-  type    = string
-  default = "../clusters/local/flux-system"
+  type        = list(string)
+  description = "Extra containerd config patches for the kind node"
+  default     = []
 }
 
 variable "dns_hosts" {
-  type    = map(string)
-  default = null
+  type        = map(string)
+  description = "Extra CoreDNS host entries, IP => name"
+  default     = null
 }
 
 variable "extra_mounts" {
-  type    = list(map(string))
-  default = []
+  type        = list(map(string))
+  description = "Extra mounts for the kind node"
+  default     = []
 }
 
 variable "extra_port_mappings" {
-  type = list(map(string))
-  default = [
-    {
-      container_port = 30080
-      host_port      = 3000 # Grafana
-    },
-    {
-      container_port = 30180
-      host_port      = 3100 # Loki
-    },
-    {
-      container_port = 30280
-      host_port      = 9411 # Zipkin
-    },
-    {
-      container_port = 30380
-      host_port      = 10080 # Istio-Ingress
-    },
-    {
-      container_port = 30480
-      host_port      = 10180 # Weave-GitOps
-    },
-    {
-      container_port = 30580
-      host_port      = 10280 # Hubble-UI
-    }
-  ]
+  type        = list(map(string))
+  description = "NodePorts published on the host; `make apply` passes the ports kept for this checkout (../tools/kind-ports)"
+  default     = []
 }
-
-variable "metallb" {
-  type    = bool
-  default = false
-}
-
-/*
-variable "gcp_secrets_credentials" {
-  type = string
-}
-
-variable "gcp_secrets_project_id" {
-  type = string
-}
-
-variable "flux_secrets" {
-  type = set(string)
-}
-
-variable "cluster" {
-  type = string
-}
-*/

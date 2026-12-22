@@ -1,0 +1,35 @@
+# The sample app and Flux's automation for it, under apps/apps/.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-acme
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-flagger
+    - name: infra-observability
+    - name: infra-gateway
+  path: ./apps/apps/acme
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-flux-system
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: apps-acme
+  path: ./apps/apps/flux-system
+---
+# A Trial, off: uncomment to turn Kyverno on (auth-security 03).
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: apps-tenant-demo
+#   namespace: flux-system
+# spec:
+#   # A Trial (auth-security 03): a tenant Kyverno guards.
+#   dependsOn:
+#     - name: infra-kyverno-policies
+#   path: ./apps/apps/tenant-demo

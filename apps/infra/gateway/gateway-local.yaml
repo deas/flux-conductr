@@ -1,0 +1,38 @@
+# The cluster's one entry point. Envoy Gateway runs its proxy; cloud-provider-kind,
+# on the host, gives the proxy's LoadBalancer Service an IP on the kind network.
+# One listener per UI, so no host name or DNS is needed: http://<that IP>:<port>
+# (`make cluster-urls`).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: local
+  namespace: gateway
+spec:
+  gatewayClassName: envoy-gateway
+  listeners:
+    - name: grafana
+      protocol: HTTP
+      port: 3000
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: hubble-ui
+      protocol: HTTP
+      port: 8080
+      allowedRoutes:
+        namespaces:
+          from: All
+    # the Git Server's UI: Flux's commit statuses show on its commits
+    - name: gitea
+      protocol: HTTP
+      port: 3030
+      allowedRoutes:
+        namespaces:
+          from: All
+    # Flagger's HTTPRoute for the podinfo canary (apps/apps/acme)
+    - name: podinfo
+      protocol: HTTP
+      port: 9898
+      allowedRoutes:
+        namespaces:
+          from: All

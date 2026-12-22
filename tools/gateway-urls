@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# One "<listener>: http://<Gateway IP>:<port>" line per listener of the
+# cluster's Gateway (apps/infra/gateway), with the UI's login
+# where it has one, read from the cluster. The IP comes from
+# cloud-provider-kind and is reachable from this host on the kind network.
+set -euo pipefail
+
+cluster=${KIND_CLUSTER:-flux-conductr}
+gateway=(--context "kind-$cluster" -n gateway get gateway local)
+
+ip=$(kubectl "${gateway[@]}" -o jsonpath='{.status.addresses[0].value}')
+if [ -z "$ip" ]; then
+  echo "The Gateway has no address yet - is cloud-provider-kind running (make cloud-provider-kind)?" >&2
+  exit 1
+fi
+secret_field() {
+  kubectl --context "kind-$cluster" -n "$1" get secret "$2" -o jsonpath="{.data.$3}" | base64 -d
+}
+
+login_of() {
+  case $1 in
+    grafana) echo "$(secret_field monitoring prometheus-grafana admin-user) / $(secret_field monitoring prometheus-grafana admin-password)" ;;
+    gitea) "$(dirname "$0")/gitea" login | paste -sd/ | sed 's|/| / |' ;;
+  esac
+}
+
+kubectl "${gateway[@]}" -o jsonpath='{range .spec.listeners[*]}{.name}{" "}{.port}{"\n"}{end}' |
+  while read -r name port; do
+    login=$(login_of "$name")
+    echo "$name: http://$ip:$port${login:+  (login: $login)}"
+  done

@@ -1,0 +1,45 @@
+# A tenant namespace (label flux-conductr.dev/tenant) gets a default-deny
+# ingress NetworkPolicy and a ResourceQuota, kept in sync: deleted or changed,
+# they come back.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: tenant-namespace
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+    objectSelector:
+      matchLabels:
+        flux-conductr.dev/tenant: "true"
+  variables:
+    - name: downstream
+      expression: |-
+        [
+          {
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "kind": dyn("NetworkPolicy"),
+            "metadata": dyn({"name": "default-deny-ingress"}),
+            "spec": dyn({"podSelector": dyn({}), "policyTypes": dyn(["Ingress"])})
+          },
+          {
+            "apiVersion": dyn("v1"),
+            "kind": dyn("ResourceQuota"),
+            "metadata": dyn({"name": "tenant-quota"}),
+            "spec": dyn({"hard": dyn({
+              "pods": "10",
+              "requests.cpu": "1",
+              "requests.memory": "1Gi"
+            })})
+          }
+        ]
+  generate:
+    - expression: generator.Apply(object.metadata.name, variables.downstream)

@@ -1,0 +1,72 @@
+# 07 — Alert notifications without an account
+
+Status: ready-for-human — Flux → Gitea done; the Alertmanager receiver needs a choice
+Blocked by: none
+
+Alerts reach nobody. Alertmanager has no receiver, and Flux's `Alert` and
+`Provider` are off; the only route,
+`apps/infra/monitoring/alertmanagerconfig-global.yaml`, goes to
+Slack, which needs a webhook (an account). The README's goal "Fail early and
+loud (notifications)" is not met on a fresh clone.
+
+## Options (none needs an account)
+
+- **Flux → Gitea commit status:** a notification-controller `Provider` of
+  type `gitea` and an `Alert` on the Kustomizations: every sync result shows
+  as a commit status on the Tracked Branch in Gitea. Needs a Gitea token
+  (OpenTofu creates it, like the Receiver's). With `GIT_SERVER=github` the
+  `github` provider needs a token: an Out-of-git Input, or off.
+- **Alertmanager → an in-cluster webhook:** the sibling runs its own
+  `monitoring-webhook` app with an `AlertmanagerConfig` receiver
+  (`argocd-conductr/apps/infra/monitoring-webhook`). Align with it, or use
+  a minimal sink, so firing alerts are visible beyond Prometheus' UI.
+- Slack stays a Trial for whoever has a webhook.
+
+The comment in `apps/infra/monitoring/kustomization.yaml`
+about a CRD dry-run failure for `AlertmanagerConfig` is probably stale: the
+file is under `infra-monitoring`, which waits for `infra-observability`.
+Check it.
+
+## Acceptance
+
+- [x] A failing sync shows as a failed commit status in Gitea.
+- [ ] A firing alert (e.g. a temporary always-firing rule) reaches the chosen
+      receiver; `Watchdog` does not spam it.
+- [ ] Core on a fresh clone without any account; `make test` passes.
+
+## Comments
+
+2026-12-21 — Filed from the observability review.
+
+2026-12-21 — Flux → Gitea commit status done (`fa89e19`, `61dead2`):
+- `envs/local/flux-system/alert-gitea-status.yaml`: `Provider` type
+  `gitea` and an `Alert` on every Kustomization, `eventSeverity: info`, so
+  success posts too. Each Kustomization is its own status context
+  (`kustomization/<name>/<provider uid>`).
+- `tools/gitea status-token` creates a Gitea token (`write:repository`) and
+  the Secret `flux-system/flux-commit-status`, once; OpenTofu runs it after
+  the push (`terraform_data.gitea_status_token`). Gitea shows a token only
+  when it is made, so a missing Secret means a new token.
+- `tools/gitea` now turns Actions off for the repo: Gitea picked up
+  `.github/workflows/`, and with no runner `test / manifests` stayed pending
+  on every commit, so the combined state never went green.
+- Evidence, through Git: after the push all four Kustomizations showed
+  `success` on Gitea's `wip`. `536fe55` (a ConfigMap with an invalid name)
+  turned `kustomization/apps` to `failure` ("reconciliation failed") while
+  the other three stayed `success`; the revert `24e2986` brought it back to
+  `success`. After `make -C tf apply` ran the token step through OpenTofu,
+  the combined state of `wip` was `success` with exactly Flux's 4 statuses.
+  `Provider` and `Alert` have no status in v1, so they do not touch the
+  Baseline. With `GIT_SERVER=github` the Provider points at a Gitea that is
+  not there: events fail in notification-controller's log, nothing else.
+- Not checked: the `AlertmanagerConfig` CRD timing comment (it belongs with
+  the receiver).
+
+Still open, for a human: the Alertmanager receiver. The sibling's
+`monitoring-webhook` is a babashka server bound to `cluster-admin` and is
+off there too (its observability 03), so it is no model to copy as is.
+Options: a minimal in-cluster sink (an echo server whose log shows alerts),
+Grafana's alert list as "the place to look", or decide it with the
+sibling. Found on the way: every `make -C tf apply` re-upgrades the Flux
+Operator release in place, because Flux reinstalls it as
+`0.65.0+<digest>` and OpenTofu wants `0.65.0` (harmless, a standing diff).

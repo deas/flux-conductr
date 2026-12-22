@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The local cluster: Flux itself, then one Flux Kustomization per component
+# (infrastructure.yaml) and per app (apps.yaml). A component is on when its
+# Kustomization is listed there; its order is its dependsOn.
+resources:
+  - flux-system
+  - infrastructure.yaml
+  - apps.yaml
+# What every component's Kustomization shares. SOPS decryption (the sops-gpg
+# Secret is empty without the key) and postBuild substitution: write
+# ${var:=default}, and annotate literal ${...} in upstream manifests with
+# kustomize.toolkit.fluxcd.io/substitute: disabled.
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+    patch: |
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: all
+      spec:
+        interval: 10m0s
+        sourceRef:
+          kind: GitRepository
+          name: flux-system
+        prune: true
+        decryption:
+          provider: sops
+          secretRef:
+            name: sops-gpg
+        postBuild:
+          substitute:
+            env: testing

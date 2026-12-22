@@ -1,0 +1,127 @@
+# Platform components, one Kustomization each under apps/infra/. Off parts
+# have a folder there but no Kustomization here.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-sources
+  namespace: flux-system
+spec:
+  path: ./apps/infra/sources
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-gitea
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./apps/infra/gitea
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-observability
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./apps/infra/observability
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-metrics-server
+  namespace: flux-system
+spec:
+  # Its namespace, monitoring, comes with kube-prometheus-stack.
+  dependsOn:
+    - name: infra-observability
+  path: ./apps/infra/metrics-server
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-envoy-gateway
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./apps/infra/envoy-gateway
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-flagger
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./apps/infra/flagger
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-cilium
+  namespace: flux-system
+spec:
+  # Its ServiceMonitors need kube-prometheus-stack's CRDs.
+  dependsOn:
+    - name: infra-observability
+  path: ./apps/infra/cilium
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-monitoring
+  namespace: flux-system
+spec:
+  # PodMonitors, AlertmanagerConfig and dashboards for kube-prometheus-stack.
+  dependsOn:
+    - name: infra-observability
+  path: ./apps/infra/monitoring
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-gateway
+  namespace: flux-system
+spec:
+  # The Gateway and the UIs' HTTPRoutes.
+  dependsOn:
+    - name: infra-envoy-gateway
+  path: ./apps/infra/gateway
+  wait: true
+---
+# A Trial, off: uncomment to turn Kyverno on (auth-security 03).
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: infra-kyverno
+#   namespace: flux-system
+# spec:
+#   # A Trial (auth-security 03). Its ServiceMonitors need kube-prometheus-stack.
+#   dependsOn:
+#     - name: infra-observability
+#   path: ./apps/infra/kyverno
+#   wait: true
+---
+# A Trial, off: uncomment to turn Kyverno on (auth-security 03).
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: infra-kyverno-policies
+#   namespace: flux-system
+# spec:
+#   # Its policies need Kyverno's CRDs.
+#   dependsOn:
+#     - name: infra-kyverno
+#   path: ./apps/infra/kyverno-policies

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# The host ports the kind cluster publishes its NodePort services on, for the
+# current tofu workspace. Run from tf/ by `make apply` and `make urls`.
+#
+# Each port is picked once per checkout and workspace and kept in the gitignored
+# tf/.port-<workspace>-<service> (tools/host-port). If something else holds one,
+# the apply refuses: kind cannot publish it, and the port is not moved silently,
+# because moving it means recreating the cluster.
+#
+#   tools/kind-ports              extra_port_mappings for `tofu apply -var`
+#   tools/kind-ports --urls       one "<service>: http://localhost:<port>" per line
+#   tools/kind-ports --url NAME   the URL of one service (e.g. loki)
+#   tools/kind-ports --repick     pick new ports for every service
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# service:nodePort - the NodePorts are set in the HelmReleases under apps/infra/.
+# The Core UIs are behind the Gateway instead (lib/config/gateway); these are
+# the off parts' ports, kept for when they come back.
+services=(
+  loki:30180
+)
+
+ws=$(tofu workspace show)
+
+kept_file() { echo ".port-$ws-$1"; }
+
+port_of() { "$here/host-port" "$(kept_file "$1")"; }
+
+# Held: fine when it is this account's own kind node publishing it.
+check_free() {
+  local name=$1 node_port=$2 port=$3
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null &&
+    ! grep -q ":$port->$node_port/tcp" <<<"$(docker ps --format '{{.Ports}}')"; then
+    {
+      echo "kind-ports: host port $port for $name (kept in tf/$(kept_file "$name")) is held by something else."
+      echo "Pick new ones with \`make -C tf repick-ports\`; the next apply then recreates the cluster on them."
+    } >&2
+    exit 1
+  fi
+}
+
+mappings() {
+  local entries=() name node_port port
+  for service in "${services[@]}"; do
+    name=${service%%:*} node_port=${service##*:}
+    port=$(port_of "$name")
+    check_free "$name" "$node_port" "$port"
+    entries+=("{container_port=\"$node_port\",host_port=\"$port\"}")
+  done
+  local IFS=,
+  echo "[${entries[*]}]"
+}
+
+urls() {
+  for service in "${services[@]}"; do
+    echo "${service%%:*}: http://localhost:$(port_of "${service%%:*}")"
+  done
+}
+
+repick() {
+  for service in "${services[@]}"; do
+    "$here/host-port" "$(kept_file "${service%%:*}")" --new >/dev/null
+  done
+  urls
+}
+
+case "${1:-}" in
+  "") mappings ;;
+  --urls) urls ;;
+  --url) echo "http://localhost:$(port_of "${2:?service name}")" ;;
+  --repick) repick ;;
+  *) echo "usage: tools/kind-ports [--urls | --url NAME | --repick]" >&2; exit 2 ;;
+esac

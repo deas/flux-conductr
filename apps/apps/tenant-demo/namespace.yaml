@@ -1,0 +1,9 @@
+# A demo tenant (auth-security 03): Kyverno generates its NetworkPolicy and
+# ResourceQuota, guards its pods and locks its Flux objects down.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tenant-demo
+  labels:
+    flux-conductr.dev/guarded: "true"
+    flux-conductr.dev/tenant: "true"

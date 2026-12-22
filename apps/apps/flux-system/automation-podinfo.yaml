@@ -1,0 +1,60 @@
+# Image automation: the newest podinfo tag in range is written into
+# apps/apps/acme/release-podinfo.yaml and pushed to the Tracked Branch on the
+# Git Server, from where Flux deploys it (through Flagger's canary). A later
+# `make gitea-push` overwrites such commits; automation writes them again.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: podinfo
+spec:
+  image: ghcr.io/stefanprodan/podinfo
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: podinfo
+spec:
+  imageRepositoryRef:
+    name: podinfo
+  policy:
+    semver:
+      range: 7.x
+---
+# The same repo and branch Flux syncs, with write access (OpenTofu creates
+# the gitea-auth Secret); tools/gitops-push rewrites the URL on the Git Server.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: apps-automation
+spec:
+  interval: 5m
+  url: https://github.com/deas/flux-conductr.git
+  ref:
+    branch: main
+  secretRef:
+    name: gitea-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: podinfo
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: apps-automation
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcdbot@localhost
+        name: fluxcdbot
+      messageTemplate: "image automation: {{range .Changed.Changes}}{{.OldValue}} -> {{.NewValue}} {{end}}"
+    push:
+      branch: main
+  update:
+    path: ./apps/apps/acme
+    strategy: Setters

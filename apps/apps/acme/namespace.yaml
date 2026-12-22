@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: acme
+  labels:
+    # Kyverno's guardrails apply (apps/infra/kyverno-policies), when on.
+    flux-conductr.dev/guarded: "true"

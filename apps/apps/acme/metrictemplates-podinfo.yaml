@@ -1,0 +1,38 @@
+# The canary pods only: podinfo-<hash>-<id>, not podinfo-primary-…; the
+# probe paths are left out, they are not user traffic.
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: podinfo-success-rate
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus-operated.monitoring.svc.cluster.local:9090
+  query: |
+    100 * sum(rate(http_request_duration_seconds_count{
+        namespace="{{ namespace }}",
+        pod=~"{{ target }}-[0-9a-zA-Z]+(-[0-9a-zA-Z]+)",
+        path!~"healthz|readyz",
+        status!~"5.."
+      }[{{ interval }}]))
+    /
+    sum(rate(http_request_duration_seconds_count{
+        namespace="{{ namespace }}",
+        pod=~"{{ target }}-[0-9a-zA-Z]+(-[0-9a-zA-Z]+)",
+        path!~"healthz|readyz"
+      }[{{ interval }}]))
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: podinfo-latency-p99
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus-operated.monitoring.svc.cluster.local:9090
+  query: |
+    1000 * histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{
+        namespace="{{ namespace }}",
+        pod=~"{{ target }}-[0-9a-zA-Z]+(-[0-9a-zA-Z]+)",
+        path!~"healthz|readyz"
+      }[{{ interval }}])))
