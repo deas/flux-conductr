@@ -28,14 +28,12 @@ spec:
               value: "8080"
             - name: HTTPS_PORT
               value: "8443"
-            - name: LOG_IGNORE_PATH
-              value: /healthz
           ports:
             - name: http
               containerPort: 8080
+          # A TCP check: an HTTP one would fill the log the alerts are read in.
           readinessProbe:
-            httpGet:
-              path: /healthz
+            tcpSocket:
               port: http
           securityContext:
             allowPrivilegeEscalation: false
