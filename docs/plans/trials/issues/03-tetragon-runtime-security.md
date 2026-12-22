@@ -1,6 +1,6 @@
 # 03 — Tetragon runtime security (with the sibling)
 
-Status: in progress — proven on the cluster; one quiet hour and the finding remain
+Status: in progress — proven, cold rebuild included; one quiet hour and the finding remain
 Blocked by: none
 Type: Trial
 
@@ -67,3 +67,9 @@ ResourceSet (`podinfo-prod-tetragon`, from the Tracked Branch, not the tag).
   16 MiB.
 - No match between 21:40 and 22:17. Open: the full quiet hour, then the
   finding (to the sibling too: its trials 07 has not run there yet).
+2026-12-22 — Cold rebuild from `df97589`: `make cluster-down`, `make
+cluster-up` (22:28–22:29), `make test` passed (226 s), 20 Kustomizations
+Ready with `infra-tetragon` and `apps-podinfo-tetragon-test`; prod empty (no
+tags). `tools/promote podinfo 1.0.0` then brought `podinfo-prod` and
+`podinfo-prod-tetragon` with prod's three policies (22 Ready). The old
+cluster saw no match from 21:40 until its teardown at 22:28.
