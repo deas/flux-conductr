@@ -1,6 +1,6 @@
 # 07 — Alert notifications without an account
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 Alerts reach nobody. Alertmanager has no receiver, and Flux's `Alert` and

@@ -4,9 +4,9 @@ namespace: monitoring
 resources:
 - podmonitor-flux-system.yaml
 - podmonitor-envoy-gateway.yaml
-# TODO: Still potential timing issues during initial deployment
-# AlertmanagerConfig/monitoring/global dry-run failed, error: no matches for kind "AlertmanagerConfig" in version "monitoring.coreos.com/v1alpha1"
-# - alertmanagerconfig-global.yaml # Slack needs a webhook
+- alert-sink.yaml
+- alertmanagerconfig-sink.yaml
+# - alertmanagerconfig-global.yaml # Slack, off: needs a webhook (an account)
 # Borrowed at https://github.com/fluxcd/flux2/tree/main/manifests/monitoring/monitoring-config
 configMapGenerator:
   - name: flux-grafana-dashboards

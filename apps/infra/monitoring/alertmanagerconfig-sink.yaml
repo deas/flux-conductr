@@ -1,0 +1,25 @@
+# Every firing alert goes to the alert sink (observability 07). The operator
+# puts this route ahead of the chart's Watchdog -> "null" route, so it leaves
+# out the always-firing Watchdog and InfoInhibitor itself.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: alert-sink
+  labels:
+    alertmanagerConfig: prometheus
+spec:
+  route:
+    receiver: alert-sink
+    groupBy: [alertname, namespace]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 12h
+    matchers:
+      - name: alertname
+        matchType: "!~"
+        value: Watchdog|InfoInhibitor
+  receivers:
+    - name: alert-sink
+      webhookConfigs:
+        - url: http://alert-sink.monitoring.svc:8080/alertmanager
+          sendResolved: true
