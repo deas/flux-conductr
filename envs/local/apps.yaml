@@ -33,23 +33,3 @@ spec:
   dependsOn:
     - name: infra-kyverno-policies
   path: ./apps/apps/tenant-demo
----
-# A Trial (promotion-gitops 05): podinfo through two stages. Every commit
-# lands in test; prod runs the newest release tag (tools/promote).
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: apps-podinfo-test
-  namespace: flux-system
-spec:
-  path: ./apps/apps/podinfo/stages/test
-  wait: true
-  timeout: 5m
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: apps-podinfo-promotion
-  namespace: flux-system
-spec:
-  path: ./apps/apps/podinfo/promotion
