@@ -79,10 +79,12 @@ status and decisions.
 - `ready-for-human`, waiting on argocd-conductr: observability
   [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (its 04),
   [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
-- `needs-triage`, after argocd-conductr's trials 07: trials
-  [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md)
+- `needs-triage`, after argocd-conductr's sync-rehearsal Plan: ci-testing
+  [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
+  (its nightly cold rebuild: revisit after its two-week trial)
 
 Ready for an agent: promotion-gitops
 [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
 (05, with tags, is done; 06 ends by comparing the two for the ADR);
-trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
+trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
+[03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
