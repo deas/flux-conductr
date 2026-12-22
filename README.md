@@ -67,6 +67,7 @@ Its **Core Components**:
 - Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
 - Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
 - SOPS secrets (gpg), for parts that need them
+- Kyverno, a **Trial** (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it.
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
 
@@ -78,7 +79,6 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
 - Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo and MetalLB (replaced by cloud-provider-kind)
-- Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md)): uncomment `infra-kyverno`, `infra-kyverno-policies` and `apps-tenant-demo` in `envs/local/` and its source. Namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) then run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off.
 - Crossplane, kept for learning: a spike Ticket ([trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
 
 Beyond deployments, we feature:
@@ -108,8 +108,8 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
 2. `infra-sources` (`apps/infra/sources`)
 3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
-4. `infra-cilium`, `infra-metrics-server` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
-5. `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`
+4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway` (after Envoy Gateway)
+5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies)
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 

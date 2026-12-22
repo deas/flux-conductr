@@ -61,9 +61,10 @@ bootstrap.
 `flux-system` (created by the `FluxInstance`, path `./envs/local`) creates
 one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 `infra-gitea`, `infra-observability`,
-`infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`
-and `infra-monitoring` (after observability), `infra-gateway` (after Envoy
-Gateway) → `apps-acme` → `apps-flux-system`. A broken component keeps only
+`infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`,
+`infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway`
+(after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
+`infra-kyverno-policies` → `apps-tenant-demo`. A broken component keeps only
 itself and what depends on it from Ready.
 
 - A component whose manifests need another's CRDs (`ServiceMonitor`s, the

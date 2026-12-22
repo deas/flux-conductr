@@ -71,9 +71,9 @@ status and decisions.
   [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
 - `needs-triage`, after argocd-conductr's trials 07: trials
   [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md)
-- `needs-triage`: auth-security
-  [04 Kyverno on with every rebuild, or an off part](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md)
-  (the Trial definition changed)
+- `ready-for-human`: auth-security
+  [04 Kyverno on with every rebuild](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md):
+  switched on; the cold-rebuild proof waits for your go
 
 Ready for an agent: promotion-gitops
 [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md),
