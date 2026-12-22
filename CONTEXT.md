@@ -52,3 +52,18 @@ The branch on the Git Server the cluster reads and image automation writes:
 `wip`. Its automation commits may be ahead of a human's copy and are safe to
 overwrite.
 _Avoid_: gitops branch, sync branch
+
+**Main checkout**:
+The human's clone of the repo; the only copy that owns the running cluster
+and its state (tofu state, `tf/terraform.tfvars`, private keys). A Lane is
+an agent's worktree beside it.
+_Avoid_: primary repo, main worktree
+
+### Promotion
+
+**Stage**:
+A promotion step an app moves through (`test` → `prod`), a namespace on the
+cluster (`podinfo-test`, `podinfo-prod`); never an env. test runs every
+commit of the Tracked Branch, prod the newest release tag, which
+`tools/promote` sets (no Kargo here).
+_Avoid_: environment (when you mean a Stage)

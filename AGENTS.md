@@ -48,7 +48,8 @@ bootstrap.
   teardown is `make -C tf quick-destroy`. The root `Makefile`'s `cluster-*`
   targets are the human front door that wrap these.
 - `test/` — the Baseline check (Go, Ginkgo): a pure verdict
-  (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`).
+  (`baseline.go`) with unit tests, the live gather (`cluster_test.go`), and
+  unit checks of the Tracked Branch and of the `make` targets the docs name.
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
   `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
@@ -56,7 +57,8 @@ bootstrap.
   and gitignored.
 - `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
   Shared Component, Git Server, Tracked Branch, …). `docs/adr/` — decisions.
-  `docs/plans/` — Plans and Tickets. `.github/workflows/` — CI.
+  `docs/plans/` — Plans and Tickets. `docs/workflow.md` — the loops.
+  `.github/workflows/` — CI.
 - `.sourceignore` limits what flux fetches to `apps/`, `envs/`, `modules/`
   (minus `backend.tf`). New top-level
   directories are invisible to flux unless added there.
@@ -98,7 +100,7 @@ itself and what depends on it from Ready.
 - Shared Components stay at `argocd-conductr`'s exact versions: a bump in
   one repo is a Ticket in the other. The list, with where each pin sits in
   both repos, is argocd-conductr's `test/shared-components.yaml`; its
-  `make shared-pins` reads this repo's `wip` on GitHub and fails on any
+  `shared-pins` target reads this repo's `wip` on GitHub and fails on any
   mismatch. Moving or renaming a pinned file or field here breaks that
   check, so change the list there in step.
 
@@ -129,28 +131,24 @@ cloud-provider-kind and adds Gitea's push hook.
   that call `kubectl` name the context `kind-$KIND_CLUSTER` (default
   `flux-conductr`) instead of using the current one; do the same in new ones.
 
-## Common commands
+## Workflow: the loops
 
-| Command | Purpose |
-| --- | --- |
-| `make` | List available targets (root `Makefile`) |
-| `make cluster-up` | Bring up the local kind cluster (`GIT_SERVER=gitea` by default) - wraps OpenTofu in `tf/` |
-| `make cluster-urls` | Show the UIs' URLs behind the Gateway, with their logins |
-| `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster (`cluster-down` also forgets its kube context) |
-| `make test` | The Baseline check against `kind-flux-conductr` (`BASELINE_SETTLE_TIMEOUT`, default 20m) |
-| `make test-unit` | The Baseline check's unit tests (no cluster) |
-| `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
-| `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
-| `make cloud-provider-kind` | Ensure the host-side LoadBalancer helper runs |
-| `make install-tools` | Install pinned tools via `mise` |
-| `make validate` | `tools/validate.sh`: yq + kustomize build + kubeconform + the Kyverno Deny policies |
-| `make lint` | `go vet ./...` and `tflint --recursive` |
-| `make fmt` | `tofu fmt --check --recursive` |
-| `make set-gitops-rev` / `set-gitops-repo` | Point flux at another branch / repo |
-| `make squash-to-main` | Make local `main` one commit holding `wip`, its Tracked Branch switched to `main` (never pushes; never commit to `main` otherwise) |
-| `make gen-keys` / `import-keys` | SOPS (gpg) and ssh keys |
-| `make image-summary` | Show deployed images |
-| `make all-loadbalancer-services` | Show the LoadBalancer services and their IP:port |
+The root Makefile's workflow is six loops, each described in
+[`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
+is done); `make` lists every target.
+
+| Loop | Core commands | Main checkout only |
+| --- | --- | --- |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit` (what CI runs), `make -C tf generate-docs` | no |
+| Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
+| Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
+| Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
+| Tear down | `make cluster-down` | yes |
+
+When you add, rename or remove a target a loop uses, update
+`docs/workflow.md` in the same commit. A unit test fails when a doc names a
+`make` target that no Makefile documents with `##`.
 
 CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
 `make lint` and `make test-unit`. The **test** workflow runs
