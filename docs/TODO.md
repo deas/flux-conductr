@@ -63,16 +63,17 @@ Cold starts and images:
 
 ## Tickets waiting on a human
 
-Triaged on 2026-12-21; each Ticket holds its own status and decisions.
+Triaged on 2026-12-21, decided on 2026-12-22; each Ticket holds its own
+status and decisions.
 
-- `ready-for-human`:
-  observability [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (with the sibling's 04),
-  [07 alert notifications](./plans/observability/issues/07-alert-notifications.md) (the Alertmanager receiver; Flux → Gitea is done),
-  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (with the sibling's 06);
-  networking [01 external (M)DNS](./plans/networking/issues/01-external-mdns.md);
-  tooling-dx [02 naming](./plans/tooling-dx/issues/02-naming.md)
-- `needs-info`: tooling-dx [04 DRY](./plans/tooling-dx/issues/04-dry.md)
-- `needs-triage`: promotion-gitops [06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md) (after 05)
+- `ready-for-human`, waiting on argocd-conductr: observability
+  [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (its 04),
+  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
+- `needs-triage`, after argocd-conductr's trials 07: trials
+  [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md)
 
-Ready for an agent: trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md),
-promotion-gitops [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md).
+Ready for an agent: promotion-gitops
+[05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md),
+then [06 with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md);
+observability [07 alert notifications](./plans/observability/issues/07-alert-notifications.md) (a minimal in-cluster sink);
+trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).

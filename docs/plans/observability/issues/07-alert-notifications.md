@@ -1,6 +1,6 @@
 # 07 — Alert notifications without an account
 
-Status: ready-for-human — Flux → Gitea done; the Alertmanager receiver needs a choice
+Status: ready-for-agent
 Blocked by: none
 
 Alerts reach nobody. Alertmanager has no receiver, and Flux's `Alert` and
@@ -70,3 +70,4 @@ Grafana's alert list as "the place to look", or decide it with the
 sibling. Found on the way: every `make -C tf apply` re-upgrades the Flux
 Operator release in place, because Flux reinstalls it as
 `0.65.0+<digest>` and OpenTofu wants `0.65.0` (harmless, a standing diff).
+2026-12-22 — Decision: the receiver is a minimal in-cluster sink: a small webhook server whose log shows the firing alerts, with no account and no cluster-wide rights. Offer it to the sibling (its observability 03) as the shared answer. `Watchdog` goes to a null route, not the sink.

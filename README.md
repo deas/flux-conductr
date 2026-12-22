@@ -77,7 +77,7 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 - Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
-- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo, MetalLB and external-mdns (replaced by cloud-provider-kind)
+- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo and MetalLB (replaced by cloud-provider-kind)
 - Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md)): uncomment `infra-kyverno`, `infra-kyverno-policies` and `apps-tenant-demo` in `envs/local/` and its source. Namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) then run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off.
 - Crossplane, kept for learning: a spike Ticket ([trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
 

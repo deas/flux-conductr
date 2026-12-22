@@ -1,6 +1,6 @@
 # 06 — Tracing with Tempo and OpenTelemetry (Zipkin's role)
 
-Status: ready-for-human — a Trial shared with argocd-conductr's observability 04
+Status: ready-for-human — waits on argocd-conductr's observability 04
 Blocked by: none
 Type: Trial
 
@@ -46,3 +46,4 @@ dashboard).
 
 2026-12-21 — Filed after deleting Istio, Kiali and Zipkin (`168f6f4`); it
 replaces closed 03 (Zipkin → Tempo).
+2026-12-22 — Decision: follow the sibling: when argocd-conductr lands Tempo and the OpenTelemetry Collector, port them here at its versions, as a Trial. Until then nothing is built here.
