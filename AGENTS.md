@@ -78,7 +78,8 @@ itself and what depends on it from Ready.
 - Branches: Flux syncs the Tracked Branch `wip` (`FluxInstance`
   `spec.sync.ref`), and image automation checks out and pushes the same
   branch on the Git Server (`apps/apps/flux-system/automation-podinfo.yaml`);
-  `make set-gitops-rev` changes both.
+  `make set-gitops-rev` changes both, and a unit check (`test/tracked_branch.go`)
+  fails when they name different branches.
 - OpenTofu reads what it installs at bootstrap from the files Flux manages
   it from afterwards: cilium (`apps/infra/cilium/release-cilium.yaml`),
   the Flux Operator and the `FluxInstance` (`envs/local/flux-system/`)
@@ -122,7 +123,7 @@ cloud-provider-kind and adds Gitea's push hook.
 | `make` | List available targets (root `Makefile`) |
 | `make cluster-up` | Bring up the local kind cluster (`GIT_SERVER=gitea` by default) - wraps OpenTofu in `tf/` |
 | `make cluster-urls` | Show the UIs' URLs behind the Gateway, with their logins |
-| `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
+| `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster (`cluster-down` also forgets its kube context) |
 | `make test` | The Baseline check against `kind-flux-conductr` (`BASELINE_SETTLE_TIMEOUT`, default 20m) |
 | `make test-unit` | The Baseline check's unit tests (no cluster) |
 | `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
@@ -133,6 +134,7 @@ cloud-provider-kind and adds Gitea's push hook.
 | `make lint` | `go vet ./...` and `tflint --recursive` |
 | `make fmt` | `tofu fmt --check --recursive` |
 | `make set-gitops-rev` / `set-gitops-repo` | Point flux at another branch / repo |
+| `make squash-to-main` | Make local `main` one commit holding `wip`, its Tracked Branch switched to `main` (never pushes; never commit to `main` otherwise) |
 | `make gen-keys` / `import-keys` | SOPS (gpg) and ssh keys |
 | `make image-summary` | Show deployed images |
 | `make all-loadbalancer-services` | Show the LoadBalancer services and their IP:port |
@@ -224,7 +226,7 @@ This repo's specifics:
 
 - **Base `wip`.** `.lane` names it: Lanes are cut from `wip`, the
   long-lived working branch, and count as merged once in `wip`. `main`
-  trails it.
+  trails it: `make squash-to-main` releases `wip` to it as one commit.
 - **Single-runtime.** The cluster belongs to the Main checkout. Its
   OpenTofu state (`tf/terraform.tfstate`) and the local `tf/terraform.tfvars`
   are gitignored and stay there, and the kind cluster name is fixed

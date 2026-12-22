@@ -132,14 +132,14 @@ The root [`Makefile`](./Makefile) is the entrypoint. Run `make` for the full lis
 make cluster-up      # kind -> cilium -> Flux Operator -> Gitea -> FluxInstance
 make cluster-urls    # the UIs behind the Gateway, with their logins
 make test            # the Baseline check against the live cluster
-make cluster-down    # tear the cluster back down
+make cluster-down    # tear the cluster back down, and forget its kube context
 ```
 
 `cluster-up` reads [`tf/sample.tfvars`](./tf/sample.tfvars), which works as is: no keys, no cloud account. Local settings (registry mirrors, mounts, ...) go into the optional, gitignored `tf/terraform.tfvars`. If you want to see what a target will do before running it, dry-run it first: `make -n cluster-up`.
 
 **The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed, and the push rewrites the repo URLs on Gitea's copy only (`tools/gitops-push`). Image automation commits to that copy too; the next `make gitea-push` overwrites them, and automation writes them again. `make cluster-up GIT_SERVER=github` syncs this public repo from GitHub instead, and `GIT_SERVER=<url>` any other.
 
-The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
+The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). `main` gets `wip` as one squashed commit: `make squash-to-main` makes it locally with the branch switched to `main`, and pushing it is up to you; `make test-unit` fails when the branch settings name different branches. Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
 
 **SOPS.** Nothing enabled is encrypted. Parts that bring encrypted secrets need the private key at `keys/flux-conductr-priv.asc` (`make gen-keys`, or `make import-keys`; a new key needs its fingerprint in [`.sops.yaml`](./.sops.yaml) and the secrets re-encrypted). OpenTofu puts it into the `sops-gpg` Secret, which is empty without it.
 

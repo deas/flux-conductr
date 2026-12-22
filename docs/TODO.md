@@ -13,6 +13,9 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
 - [x] An alert fires when podinfo stops answering, so the Baseline catches it
       ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
+- [x] `main` gets `wip` as one squashed commit with its Tracked Branch
+      switched, like the sibling; the real `main` still waits for a human
+      ([promotion-gitops 08](./plans/promotion-gitops/issues/08-release-to-main.md)).
 - [ ] The blackbox exporter (chart 12.1.1) runs here, not in
       `argocd-conductr`, which only has values for it: a Ticket there makes
       it a Shared Component.
