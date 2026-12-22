@@ -21,7 +21,7 @@ spec:
           env:
             # What a commit changes, to see which one a stage runs.
             - name: PODINFO_UI_MESSAGE
-              value: "release 1"
+              value: "release 2"
           readinessProbe:
             httpGet:
               path: /readyz
