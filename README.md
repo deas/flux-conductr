@@ -231,7 +231,7 @@ in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 ## Known Issues
 
 - `make test` fails while the host disk is nearly full: the kind node sees the host's filesystem, and kube-prometheus-stack's `NodeFilesystemSpaceFillingUp` fires below about 15% free when the disk is filling. Free space, and it resolves.
-- With `GIT_SERVER=github`, image automation has no write access (OpenTofu creates Gitea's credentials only), so `ImageUpdateAutomation/podinfo` is not Ready and the Baseline is not met.
+- With `GIT_SERVER=github`, image automation has no write access (OpenTofu creates Gitea's credentials only), so `ImageUpdateAutomation/podinfo` is not Ready: new podinfo tags are not committed.
 - Cilium and Tetragon need a Linux kernel with BTF. Checked on one Linux host (Arch, kernel 7.3) only; Docker Desktop on macOS is untested. A Trial that does not come up keeps `make test` from passing, like any other component.
 - knative challenging (Some bits need `kustomize.toolkit.fluxcd.io/substitute: disabled` in our context, other things need tweaks to upstream yaml to play with GitOps "... configured")
 
