@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Squash wip onto main: one commit on local main that holds wip's files with
+# the Tracked Branch switched to main. Never pushes.
+#
+#   tools/squash-to-main
+#
+# Taking wip's tree (read-tree) cannot conflict, unlike `git merge --squash`
+# against the previous squash. The switch goes into the same commit: a main
+# that names wip would switch a cluster tracking main back to wip, since Flux
+# manages its own FluxInstance. So main only ever gets these commits.
+
+set -euo pipefail
+
+source_branch=wip
+target_branch=main
+# A Tracked Branch setting, as the unit check (test/tracked_branch.go) reads it
+pin_line='^\s*(#\s*)?(-\s+)?(ref|branch|revision): *"?(refs/heads/)?'
+
+fail() {
+  echo "squash-to-main: $*" >&2
+  exit 1
+}
+
+require_clean_tree() {
+  [ -z "$(git status --porcelain)" ] || fail "the working tree is not clean"
+}
+
+require_local_branch() {
+  git rev-parse --verify --quiet "refs/heads/$1" >/dev/null || fail "$1 is not a local branch"
+}
+
+# Drops an uncommitted squash and returns to the branch we started on.
+leave_main() {
+  git reset --quiet --hard HEAD
+  git switch --quiet "$start_branch"
+}
+
+take_wip_tree() {
+  git switch --quiet "$target_branch"
+  trap leave_main EXIT
+  git read-tree -u --reset "$source_branch"
+}
+
+switch_pins_to_main() {
+  make -s set-gitops-rev REV="$target_branch"
+  git add -A
+}
+
+# Changed lines against wip, as "-old" and "+new", without file headers.
+changed_lines() {
+  git diff --cached -U0 "$source_branch" | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || true
+}
+
+require_only_pin_changes() {
+  local changed removed added stray
+  [ -z "$(git diff --cached --name-only --diff-filter=ACDRTUXB "$source_branch")" ] ||
+    fail "files were added or removed against $source_branch"
+  changed=$(changed_lines)
+  removed=$(grep '^-' <<<"$changed" | cut -c2- || true)
+  added=$(grep '^+' <<<"$changed" | cut -c2- || true)
+  stray=$(grep -vE "$pin_line$source_branch\"?$" <<<"$removed" || true)
+  [ -z "$stray" ] || fail "lines other than $source_branch settings would change:"$'\n'"$stray"
+  [ "$(sed -E "s/$source_branch(\"?)$/$target_branch\1/" <<<"$removed")" = "$added" ] ||
+    fail "the changed settings do not all name $target_branch"
+}
+
+commit_squash() {
+  local wip_commit
+  wip_commit=$(git rev-parse "$source_branch")
+  if git diff --cached --quiet HEAD; then
+    echo "$target_branch already holds $source_branch@${wip_commit:0:7}"
+    return
+  fi
+  git commit --quiet -m "chore: squash $source_branch@${wip_commit:0:7} onto $target_branch" \
+    -m "The tree of $source_branch at $wip_commit, its Tracked Branch switched to $target_branch."
+  echo "$target_branch is now $(git log --oneline -1) (not pushed)"
+}
+
+cd "$(git rev-parse --show-toplevel)"
+require_clean_tree
+require_local_branch "$source_branch"
+require_local_branch "$target_branch"
+start_branch=$(git rev-parse --abbrev-ref HEAD)
+take_wip_tree
+switch_pins_to_main
+require_only_pin_changes
+commit_squash
