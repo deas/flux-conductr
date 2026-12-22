@@ -1,7 +1,7 @@
 # 06 — Stage propagation with OCI artifacts (rendered Freight)
 
 Status: ready-for-agent
-Blocked by: 05
+Blocked by: none (05 done)
 Type: Trial
 
 The follow-up to 05, closest to the sibling's Rendered Configs: the test

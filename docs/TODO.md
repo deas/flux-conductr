@@ -19,6 +19,9 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 - [x] `main` gets `wip` as one squashed commit with its Tracked Branch
       switched, like the sibling; the real `main` still waits for a human
       ([promotion-gitops 08](./plans/promotion-gitops/issues/08-release-to-main.md)).
+- [x] Stages without Kargo: podinfo in test from every commit, in prod from
+      the newest release tag, `tools/promote` the gate; a Trial
+      ([promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
 - [ ] The blackbox exporter (chart 12.1.1) runs here, not in
       `argocd-conductr`, which only has values for it: a Ticket there makes
       it a Shared Component.
@@ -76,7 +79,7 @@ status and decisions.
   [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md)
 
 Ready for an agent: promotion-gitops
-[05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md),
-then [06 with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md);
+[06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
+(05, with tags, is done; 06 ends by comparing the two for the ADR);
 observability [07 alert notifications](./plans/observability/issues/07-alert-notifications.md) (a minimal in-cluster sink);
 trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).

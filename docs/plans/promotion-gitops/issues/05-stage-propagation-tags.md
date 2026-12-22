@@ -1,6 +1,6 @@
 # 05 — Stage propagation without Kargo: tags as Freight
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 Type: Trial
 
@@ -61,7 +61,7 @@ in-cluster Gitea over plain http with its login.
 - [x] A commit reaches test only; `tools/promote` refuses an unverified
       revision and promotes a verified one; prod then runs it.
 - [x] Rollback to the previous tag works.
-- [ ] It comes up with every cold rebuild and `make test` passes; with it
+- [x] It comes up with every cold rebuild and `make test` passes; with it
       removed the cluster still reaches the Baseline.
 
 ## Comments
@@ -87,3 +87,9 @@ in-cluster Gitea over plain http with its login.
   and its control plane lost its leases. Prod is empty after a rebuild until
   the first promotion (Gitea starts with no tags).
 - The ADR this asks for waits on a human deciding the approach (06 compares).
+2026-12-22 — Done. Cold rebuild (host load back to normal): up in 1.5 min,
+`make test` passed (225 s), all Kustomizations Ready, test ran "release 2",
+prod empty (no tags yet). Probe `make gitea-push` of a commit removing both
+stage Kustomizations: `podinfo-test`, the provider and the ResourceSet were
+pruned, `make test` passed (75 s); the revert brought them back, and
+`tools/promote podinfo 1.0.0` on the fresh cluster put prod at "release 2".
