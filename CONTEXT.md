@@ -15,8 +15,9 @@ component is on only while a claimed Ticket backs it.
 _Avoid_: default component, standard stack
 
 **Trial**:
-A component or flow a claimed Ticket backs but the Baseline does not depend
-on; off on a fresh clone. It may graduate to Core Component.
+A component or flow on the cluster that a claimed Ticket backs but the
+Baseline does not depend on. It comes up with every cold rebuild, yet the
+cluster is healthy without it. It may graduate to Core Component.
 _Avoid_: optional, beta, Experiment (the sibling `ka0s` uses it for Litmus
 chaos experiments)
 

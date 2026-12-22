@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Blocked by: none
-Type: Trial (off on a fresh clone; kept for learning and experimentation)
+Type: Trial (kept for learning and experimentation)
 
 Rescoped from "explore its cloud providers": cloud providers need accounts
 (decision 2 of the baseline grilling: none). Instead, Crossplane builds a
@@ -38,7 +38,8 @@ Today `apps/infra/crossplane` is off and stale (HelmRelease
       its probe succeeds; its Gitea repo exists.
 - [ ] Removing the `App` from Git removes everything it composed, including
       the Gitea repo.
-- [ ] `make test` passes with the Trial on, and a fresh clone with it off.
+- [ ] It comes up with every cold rebuild and `make test` passes; with its
+      Kustomizations removed the cluster still reaches the Baseline.
 
 ## Sibling
 
@@ -53,3 +54,4 @@ would make Crossplane a Shared Component; agree on that before step 3.
 2026-12-21 — Filed as "Crossplane providers" from the README's TODO.
 2026-12-21 — Triage: kept for learning and experimentation; rescoped to this
 spike, `ready-for-agent`.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. Acceptance rewritten: on with every rebuild, not off on a fresh clone.

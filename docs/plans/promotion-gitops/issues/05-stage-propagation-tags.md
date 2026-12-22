@@ -61,9 +61,11 @@ in-cluster Gitea over plain http with its login.
 - [ ] A commit reaches test only; `tools/promote` refuses an unverified
       revision and promotes a verified one; prod then runs it.
 - [ ] Rollback to the previous tag works.
-- [ ] Off on a fresh clone; `make test` passes either way.
+- [ ] It comes up with every cold rebuild and `make test` passes; with it
+      removed the cluster still reaches the Baseline.
 
 ## Comments
 
 2026-12-21 — Filed from a design discussion, open for a human to triage.
 2026-12-21 — Triage: ready-for-agent — the design stands as written; start with the `GiteaTag` provider check.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. Acceptance rewritten: on with every rebuild, not off on a fresh clone.

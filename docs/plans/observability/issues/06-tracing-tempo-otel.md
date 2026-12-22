@@ -32,18 +32,20 @@ dashboard).
 - Tempo in both repos: then it is a Shared Component, the same exact version
   in both, and this Ticket and the sibling's 04 move together.
 - Tempo vs the Aspire dashboard (the sibling's open question).
-- Whether tracing becomes Core later, or stays a Trial off on a fresh
-  clone.
+- Whether tracing becomes Core later, or stays a Trial (on with every
+  rebuild, the Baseline not depending on it).
 
 ## Acceptance
 
 - [ ] A request through the Gateway to podinfo shows as one trace in Grafana
       with the Gateway's and podinfo's spans.
 - [ ] Grafana shows a service graph built from traces.
-- [ ] Off on a fresh clone unless decided Core; `make test` passes either way.
+- [ ] It comes up with every cold rebuild and `make test` passes; unless
+      decided Core, the cluster still reaches the Baseline without it.
 
 ## Comments
 
 2026-12-21 — Filed after deleting Istio, Kiali and Zipkin (`168f6f4`); it
 replaces closed 03 (Zipkin → Tempo).
 2026-12-22 — Decision: follow the sibling: when argocd-conductr lands Tempo and the OpenTelemetry Collector, port them here at its versions, as a Trial. Until then nothing is built here.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. "Off on a fresh clone" rewritten to match.

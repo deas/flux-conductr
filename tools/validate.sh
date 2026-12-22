@@ -63,7 +63,7 @@ find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' fil
     fi
 done
 
-# The Kyverno Deny ValidatingPolicies (apps/infra/kyverno-policies, a Trial)
+# The Kyverno Deny ValidatingPolicies (apps/infra/kyverno-policies, off on the cluster)
 # against the plain manifests Flux applies into namespaces, as Gitea's copy
 # has them: the apps, and each tenant's own sync into its targetNamespace.
 # Only the cluster checks what a HelmRelease renders and image signatures.

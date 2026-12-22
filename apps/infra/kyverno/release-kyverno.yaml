@@ -1,4 +1,4 @@
-# A Trial (auth-security 03): policies that guard what this platform runs.
+# Off (auth-security 03, 04 decides): policies that guard what this platform runs.
 # The policies themselves are in apps/infra/kyverno-policies.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
