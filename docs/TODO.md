@@ -54,18 +54,13 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       a sibling flux-conductr again": answered by
       [ADR 0001](./adr/0001-own-repo-not-a-flux-flavor.md).
 
-- [ ] Istio, Kiali and Zipkin are deleted (1.17, off, superseded by Cilium,
-      Hubble and Envoy Gateway; the sibling has none). Should a Ticket need
-      mesh identity (mTLS, L7 authz), east-west traffic control or tracing
-      without instrumenting apps, that is a new Trial, e.g. Istio
-      ambient beside Cilium, plus OpenTelemetry and Tempo for traces.
-      Kiali's HTTP view is [observability 05](./plans/observability/issues/05-http-metrics.md);
-      tracing is [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md).
-- [ ] Tracing is shared with `argocd-conductr`'s
-      [observability 04](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md):
-      decide Tempo (a Shared Component then) vs the Aspire dashboard
-      together, and move [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md)
-      and 04 as one.
+- [x] Istio, Kiali and Zipkin are deleted: why, and what would bring a mesh
+      back, is [ADR 0003](./adr/0003-no-service-mesh.md).
+- [x] Tracing is shared with `argocd-conductr`: it decided Tempo and the
+      upstream OpenTelemetry Collector, no Aspire dashboard (its
+      [observability 04](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md),
+      2026-12-22); [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md)
+      ports it at its versions once it pins them.
 
 Cold starts and images:
 
