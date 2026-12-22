@@ -1,0 +1,15 @@
+# probe (observability 07): an alert that always fires, reverted after.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alert-sink-probe
+spec:
+  groups:
+    - name: alert-sink-probe
+      rules:
+        - alert: AlertSinkProbe
+          expr: vector(1)
+          labels:
+            severity: warning
+          annotations:
+            summary: Always fires, to prove alerts reach the sink
