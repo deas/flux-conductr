@@ -29,6 +29,14 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # the Flux Operator's web UI: no login, read-only (Flux objects and their
+    # status; no Secrets, no actions), as the chart ships it
+    - name: flux
+      protocol: HTTP
+      port: 9080
+      allowedRoutes:
+        namespaces:
+          from: All
     # Flagger's HTTPRoute for the podinfo canary (apps/apps/acme)
     - name: podinfo
       protocol: HTTP

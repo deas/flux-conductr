@@ -7,3 +7,4 @@ resources:
   - httproute-grafana.yaml
   - httproute-hubble-ui.yaml
   - httproute-gitea.yaml
+  - httproute-flux.yaml

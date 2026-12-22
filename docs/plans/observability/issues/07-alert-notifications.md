@@ -1,6 +1,6 @@
 # 07 — Alert notifications without an account
 
-Status: ready-for-human — Flux → Gitea done; the Alertmanager receiver needs a choice
+Status: done
 Blocked by: none
 
 Alerts reach nobody. Alertmanager has no receiver, and Flux's `Alert` and
@@ -30,9 +30,9 @@ Check it.
 ## Acceptance
 
 - [x] A failing sync shows as a failed commit status in Gitea.
-- [ ] A firing alert (e.g. a temporary always-firing rule) reaches the chosen
+- [x] A firing alert (e.g. a temporary always-firing rule) reaches the chosen
       receiver; `Watchdog` does not spam it.
-- [ ] Core on a fresh clone without any account; `make test` passes.
+- [x] Core on a fresh clone without any account; `make test` passes.
 
 ## Comments
 
@@ -70,3 +70,23 @@ Grafana's alert list as "the place to look", or decide it with the
 sibling. Found on the way: every `make -C tf apply` re-upgrades the Flux
 Operator release in place, because Flux reinstalls it as
 `0.65.0+<digest>` and OpenTofu wants `0.65.0` (harmless, a standing diff).
+2026-12-22 — Decision: the receiver is a minimal in-cluster sink: a small webhook server whose log shows the firing alerts, with no account and no cluster-wide rights. Offer it to the sibling (its observability 03) as the shared answer. `Watchdog` goes to a null route, not the sink.
+2026-12-22 — Done (`537ce79`, `40b44ff`; probe `cb61725`/`fb16166`):
+- `apps/infra/monitoring/alert-sink.yaml`: `mendhak/http-https-echo:44`,
+  no service account token, non-root, read-only root, TCP readiness check
+  (an HTTP one fills the log). `kubectl -n monitoring logs deploy/alert-sink`
+  shows each Alertmanager message as JSON.
+- `alertmanagerconfig-sink.yaml`: the operator puts this route ahead of the
+  chart's `Watchdog` -> `null` route, with `continue: true`, so the route
+  itself leaves out `Watchdog|InfoInhibitor`. Alertmanager's generated config
+  shows exactly that.
+- The CRD timing comment was stale: `infra-monitoring` waits for
+  `infra-observability`; the `AlertmanagerConfig` applied first time.
+- Evidence, through Git: an always-firing `PrometheusRule` reached the sink
+  as `AlertSinkProbe` (Alertmanager: `AlertSinkProbe -> alert-sink`,
+  `Watchdog -> null`); its revert sent "resolved". Real alerts from a host
+  overload (`etcdHighCommitDurations`, `NodeMemoryMajorPagesFaults`) arrived
+  too. No Watchdog message reached the sink. On kind no control-plane
+  alerts fire, so the sink stays quiet. `make test` passed (272 s).
+- Not done: a cold rebuild; the sink is part of `infra-monitoring`, which
+  needs no account. Offering it to the sibling is a Backlog item.

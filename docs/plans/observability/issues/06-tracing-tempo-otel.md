@@ -1,6 +1,6 @@
 # 06 — Tracing with Tempo and OpenTelemetry (Zipkin's role)
 
-Status: ready-for-human — a Trial shared with argocd-conductr's observability 04
+Status: ready-for-human — waits on argocd-conductr's observability 04 for the chart versions
 Blocked by: none
 Type: Trial
 
@@ -27,22 +27,29 @@ dashboard).
    span metrics) into Prometheus, shown in Grafana's node graph: the closest
    to Kiali's graph, at L7.
 
-## Decide first (a human, with the sibling)
+## Decided (with the sibling)
 
-- Tempo in both repos: then it is a Shared Component, the same exact version
-  in both, and this Ticket and the sibling's 04 move together.
-- Tempo vs the Aspire dashboard (the sibling's open question).
-- Whether tracing becomes Core later, or stays a Trial off on a fresh
-  clone.
+- Tempo (single binary, local PVC, short retention) and the upstream
+  OpenTelemetry Collector, as argocd-conductr's 04 decided on 2026-12-22.
+  Both are Shared Components: the same exact chart versions in both repos.
+- Not the Aspire dashboard, not Zipkin or Jaeger (out of scope there too).
+- A Trial: on with every rebuild; the Baseline does not depend on it.
+- The sources differ: Argo CD there; the Gateway and podinfo here.
 
 ## Acceptance
 
 - [ ] A request through the Gateway to podinfo shows as one trace in Grafana
       with the Gateway's and podinfo's spans.
 - [ ] Grafana shows a service graph built from traces.
-- [ ] Off on a fresh clone unless decided Core; `make test` passes either way.
+- [ ] It comes up with every cold rebuild and `make test` passes; unless
+      decided Core, the cluster still reaches the Baseline without it.
 
 ## Comments
 
 2026-12-21 — Filed after deleting Istio, Kiali and Zipkin (`168f6f4`); it
 replaces closed 03 (Zipkin → Tempo).
+2026-12-22 — Decision: follow the sibling: when argocd-conductr lands Tempo and the OpenTelemetry Collector, port them here at its versions, as a Trial. Until then nothing is built here.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. "Off on a fresh clone" rewritten to match.
+2026-12-22 — argocd-conductr's 04 is now `ready-for-agent` (Tempo + the
+upstream Collector; Aspire out of scope), nothing built or pinned yet.
+"Decide first" answered from it. Still waits on its chart versions.

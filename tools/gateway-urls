@@ -20,6 +20,7 @@ secret_field() {
 login_of() {
   case $1 in
     grafana) echo "$(secret_field monitoring prometheus-grafana admin-user) / $(secret_field monitoring prometheus-grafana admin-password)" ;;
+    flux) echo "none, read-only" ;;
     gitea) "$(dirname "$0")/gitea" login | paste -sd/ | sed 's|/| / |' ;;
   esac
 }

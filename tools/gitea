@@ -8,6 +8,9 @@
 #                      give Flux a token to post commit statuses, once
 #   tools/gitea url    print the repo URL Flux reads
 #   tools/gitea login  print the admin user and password, one per line
+#   tools/gitea tags   print the repo's tags, "<name> <commit sha>" per line
+#   tools/gitea tag NAME SHA
+#                      create tag NAME on commit SHA (tools/promote)
 #
 # Acts on the kind cluster KIND_CLUSTER (default flux-conductr). Talks to
 # Gitea through a port-forward on a free local port.
@@ -96,6 +99,17 @@ ensure_status_token() {
     kc -n flux-system create secret generic "$status_token" --from-file=token=/dev/stdin >/dev/null
 }
 
+tags() {
+  start_port_forward
+  gitea_api GET "/repos/$gitea_user/$repo/tags?limit=1000" | yq -p json '.[] | .name + " " + .commit.sha'
+}
+
+tag() {
+  local name=${1:?tag name required} sha=${2:?commit sha required}
+  start_port_forward
+  gitea_api POST "/repos/$gitea_user/$repo/tags" "{\"tag_name\": \"$name\", \"target\": \"$sha\"}" >/dev/null
+}
+
 push() {
   start_port_forward
   ensure_repo
@@ -113,5 +127,7 @@ case "${1:-}" in
   status-token) ensure_status_token ;;
   url) echo "$repo_url" ;;
   login) printf '%s\n%s\n' "$gitea_user" "$gitea_pass" ;;
-  *) echo "Usage: $0 push|hook|status-token|url|login" >&2; exit 2 ;;
+  tags) tags ;;
+  tag) tag "${2:-}" "${3:-}" ;;
+  *) echo "Usage: $0 push|hook|status-token|url|login|tags|tag" >&2; exit 2 ;;
 esac

@@ -33,8 +33,13 @@ bootstrap.
   Kustomization.
 - `apps/apps/<app>/` — the sample podinfo app (`acme`) with its Flagger
   `Canary` (load tester, metric checks), its `Probe` and alert, and
-  `flux-system` with its image update automation. Off parts (Terraform CRs,
-  Slack) stay commented in their `kustomization.yaml`.
+  `flux-system` with its image update automation. `podinfo` runs through two
+  stages (a Trial): every commit lands in `stages/test`, and prod runs
+  `stages/prod` as of the newest `v<semver>+podinfo` tag on the Git Server,
+  which `tools/promote` pushes only for a revision test runs Ready (or an
+  earlier release, the rollback); `podinfo/tetragon` holds Tetragon's
+  policies for both stages. `tenant-demo` is the tenant Kyverno guards. Off
+  parts (Terraform CRs, Slack) stay commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be
   confused with `tf/`.
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -43,15 +48,17 @@ bootstrap.
   teardown is `make -C tf quick-destroy`. The root `Makefile`'s `cluster-*`
   targets are the human front door that wrap these.
 - `test/` — the Baseline check (Go, Ginkgo): a pure verdict
-  (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`).
+  (`baseline.go`) with unit tests, the live gather (`cluster_test.go`), and
+  unit checks of the Tracked Branch and of the `make` targets the docs name.
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
-  `cloud-provider-kind`, `gateway-urls`, `validate.sh`, `host-port`,
+  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
 - `keys/` — public ssh/gpg keys (tracked); private keys are generated there
   and gitignored.
 - `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
   Shared Component, Git Server, Tracked Branch, …). `docs/adr/` — decisions.
-  `docs/plans/` — Plans and Tickets. `.github/workflows/` — CI.
+  `docs/plans/` — Plans and Tickets. `docs/workflow.md` — the loops.
+  `.github/workflows/` — CI.
 - `.sourceignore` limits what flux fetches to `apps/`, `envs/`, `modules/`
   (minus `backend.tf`). New top-level
   directories are invisible to flux unless added there.
@@ -61,9 +68,14 @@ bootstrap.
 `flux-system` (created by the `FluxInstance`, path `./envs/local`) creates
 one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 `infra-gitea`, `infra-observability`,
-`infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`
-and `infra-monitoring` (after observability), `infra-gateway` (after Envoy
-Gateway) → `apps-acme` → `apps-flux-system`. A broken component keeps only
+`infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`,
+`infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway`
+(after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
+`infra-kyverno-policies` → `apps-tenant-demo`; the stages Trial adds
+`apps-podinfo-test` and `apps-podinfo-promotion`, which generates
+`podinfo-prod`; the Tetragon Trial adds `infra-tetragon` (after
+observability) → `apps-podinfo-tetragon-test`, and `podinfo-prod-tetragon`
+with prod. A broken component keeps only
 itself and what depends on it from Ready.
 
 - A component whose manifests need another's CRDs (`ServiceMonitor`s, the
@@ -85,9 +97,12 @@ itself and what depends on it from Ready.
   the Flux Operator and the `FluxInstance` (`envs/local/flux-system/`)
   and Gitea (`apps/infra/gitea/release-gitea.yaml`). Changes there
   affect bootstrap as well as flux.
-- Shared Components (cilium, kube-prometheus-stack, metrics-server, Envoy
-  Gateway, Gitea, the kind node image) stay at `argocd-conductr`'s exact
-  versions: a bump in one repo is a Ticket in the other.
+- Shared Components stay at `argocd-conductr`'s exact versions: a bump in
+  one repo is a Ticket in the other. The list, with where each pin sits in
+  both repos, is argocd-conductr's `test/shared-components.yaml`; its
+  `shared-pins` target reads this repo's `wip` on GitHub and fails on any
+  mismatch. Moving or renaming a pinned file or field here breaks that
+  check, so change the list there in step.
 
 ## Bootstrap: one entrypoint
 
@@ -108,7 +123,7 @@ cloud-provider-kind and adds Gitea's push hook.
   state there first (`tools/gitea push`), so commit before `cluster-up` or
   `make gitea-push`.
 - The UIs are behind the Gateway (`apps/infra/gateway`), one
-  listener per UI (Grafana, Hubble UI, Gitea, podinfo); `make cluster-urls`
+  listener per UI (Grafana, Hubble UI, Gitea, Flux, podinfo); `make cluster-urls`
   prints them with their logins. `tools/kind-ports` keeps
   only the NodePorts of off parts (30180 Loki); add or change one there, in its HelmRelease and in the README.
 - Other kind clusters (the sibling's, say) share the kubeconfig, and any of
@@ -116,28 +131,24 @@ cloud-provider-kind and adds Gitea's push hook.
   that call `kubectl` name the context `kind-$KIND_CLUSTER` (default
   `flux-conductr`) instead of using the current one; do the same in new ones.
 
-## Common commands
+## Workflow: the loops
 
-| Command | Purpose |
-| --- | --- |
-| `make` | List available targets (root `Makefile`) |
-| `make cluster-up` | Bring up the local kind cluster (`GIT_SERVER=gitea` by default) - wraps OpenTofu in `tf/` |
-| `make cluster-urls` | Show the UIs' URLs behind the Gateway, with their logins |
-| `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster (`cluster-down` also forgets its kube context) |
-| `make test` | The Baseline check against `kind-flux-conductr` (`BASELINE_SETTLE_TIMEOUT`, default 20m) |
-| `make test-unit` | The Baseline check's unit tests (no cluster) |
-| `make gitea-push` | Push the current branch's commits to the in-cluster Gitea (the edit loop) |
-| `make gitops-push` | Push to another Git Server (`PUSH_URL`, `REPO_URL`) |
-| `make cloud-provider-kind` | Ensure the host-side LoadBalancer helper runs |
-| `make install-tools` | Install pinned tools via `mise` |
-| `make validate` | `tools/validate.sh`: yq + kustomize build + kubeconform + the Kyverno Deny policies |
-| `make lint` | `go vet ./...` and `tflint --recursive` |
-| `make fmt` | `tofu fmt --check --recursive` |
-| `make set-gitops-rev` / `set-gitops-repo` | Point flux at another branch / repo |
-| `make squash-to-main` | Make local `main` one commit holding `wip`, its Tracked Branch switched to `main` (never pushes; never commit to `main` otherwise) |
-| `make gen-keys` / `import-keys` | SOPS (gpg) and ssh keys |
-| `make image-summary` | Show deployed images |
-| `make all-loadbalancer-services` | Show the LoadBalancer services and their IP:port |
+The root Makefile's workflow is six loops, each described in
+[`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
+is done); `make` lists every target.
+
+| Loop | Core commands | Main checkout only |
+| --- | --- | --- |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit` (what CI runs), `make -C tf generate-docs` | no |
+| Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
+| Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
+| Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
+| Tear down | `make cluster-down` | yes |
+
+When you add, rename or remove a target a loop uses, update
+`docs/workflow.md` in the same commit. A unit test fails when a doc names a
+`make` target that no Makefile documents with `##`.
 
 CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
 `make lint` and `make test-unit`. The **test** workflow runs

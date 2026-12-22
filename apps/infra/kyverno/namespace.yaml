@@ -1,4 +1,10 @@
+# Not pruned with the HelmRelease: Kyverno's uninstall hooks run in it and
+# remove its webhooks. Pruned together, the namespace went first and ten
+# webhooks stayed behind (auth-security 04). Turned off, an empty namespace
+# and Kyverno's CRDs (helm.sh/resource-policy: keep) remain.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: kyverno
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled

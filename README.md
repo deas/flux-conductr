@@ -23,11 +23,12 @@
       <ul>
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#usage">Usage</a></li>
+        <li><a href="#secrets">Secrets</a></li>
         <li><a href="#local-endpoints">Local Endpoints</a></li>
         <li><a href="#validation--ci">Validation / CI</a></li>
       </ul>
     </li>
-    <li><a href="#todo">TODO</a></li>
+    <li><a href="#plans">Plans</a></li>
     <li><a href="#known-issues">Known Issues</a></li>
     <li><a href="#references">References</a></li>
     <li><a href="#license">License</a></li>
@@ -51,6 +52,39 @@ This repo is mostly based on [flux2-kustomize-helm-example](https://github.com/f
 - Simplicity
 - Composability
 
+### How it works
+
+1. **Bring up.** `make cluster-up` has OpenTofu create a single-node `kind`
+   cluster, install Cilium, the Flux Operator and Gitea, push the current
+   branch to Gitea and apply the `FluxInstance`. From there Flux deploys
+   everything from git, itself included: `envs/local` → one Flux
+   `Kustomization` per component and app.
+2. **Change.** Edit, commit, `make gitea-push`. Gitea's push hook makes Flux
+   sync within seconds, and Flux posts the result back as a commit status.
+3. **Check.** `make test` checks the **Baseline**: every Flux object Ready,
+   and no alert firing except `Watchdog`.
+4. **Promote** (a Trial). `tools/promote` tags what podinfo's test stage
+   runs; prod follows the newest release tag.
+
+CI runs the static checks on GitHub (formatting, lint, manifest validation,
+unit tests); the loops are in [`docs/workflow.md`](./docs/workflow.md).
+
+**Observability** is kube-prometheus-stack (Prometheus, Alertmanager,
+Grafana) and metrics-server; components bring their own ServiceMonitors,
+alert rules and dashboards. A firing alert fails the Baseline: that is how a
+change that syncs but breaks something gets caught. Alerts leave
+Alertmanager for an in-cluster sink, so no account is needed.
+
+**Security**:
+
+- Secrets: nothing enabled is encrypted, and the cluster needs no key
+  ([Secrets](#secrets)).
+- Admission: Kyverno policies guard `acme` and the demo tenant (a Trial);
+  `make validate` runs the Deny policies before a push, in CI too.
+- Runtime: Tetragon watches podinfo's stages (a Trial).
+- Gitea's admin credentials are the chart's defaults: a local throwaway,
+  fine for `kind` only.
+
 ### Features
 
 The `local` cluster (`envs/local`) is the one that is actively maintained. A fresh clone reaches the **Baseline** (see [`CONTEXT.md`](./CONTEXT.md)) without any cloud account: every Flux `Kustomization`, `HelmRelease` and source `Ready`, no alert firing but `Watchdog`. `make test` checks it.
@@ -62,23 +96,30 @@ Its **Core Components**:
 - Cilium (CNI, kube-proxy replacement, Hubble UI). OpenTofu installs it at bootstrap, then Flux takes it over.
 - Envoy Gateway: the cluster's one Gateway, its LoadBalancer IP from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind) on the host
 - Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards, and the Gateway's per-route metrics
+- An alert sink: Alertmanager sends every firing alert except `Watchdog` to a small in-cluster echo server, so `kubectl -n monitoring logs deploy/alert-sink` shows them, firing and resolved, without any account
 - Blackbox exporter: probes podinfo, so an app that stops answering fires an alert and fails the Baseline
 - Metrics Server
 - Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
 - Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
 - SOPS secrets (gpg), for parts that need them
+- The Flux Operator's web UI behind the Gateway: no login, read-only
 
-Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
+Its **Trials** come up with every cold rebuild too, and the cluster reaches the Baseline without them:
+
+- Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it. Removing its Kustomizations keeps the `kyverno` namespace, so its uninstall hooks remove its webhooks; the empty namespace and its CRDs stay.
+- Stages without Kargo ([promotion-gitops 05](./docs/plans/promotion-gitops/issues/05-stage-propagation-tags.md)): a second podinfo runs in `podinfo-test` from every commit, and in `podinfo-prod` from the newest release tag. `tools/promote podinfo 1.2.0` tags what test runs, only if test is Ready at it; `tools/promote podinfo 1.2.1 <older release commit>` rolls back. The Flux Operator's Gitea tag provider and a `ResourceSet` make prod follow the tag.
+- Tetragon (chart 1.8.0, [trials 03](./docs/plans/trials/issues/03-tetragon-runtime-security.md), at argocd-conductr's values): in `podinfo-test` and `podinfo-prod` it reports a shell or package manager starting, a write to `/etc/passwd`, `shadow`, `sudoers` or cron, and `setuid(0)`/`setgid(0)`; in `podinfo-test` a starting shell is killed. A match fires `TetragonPolicyMatched` for 10 minutes (to the alert sink, and the Baseline fails while it fires); Grafana's "Tetragon policies" dashboard shows matches and the agent's CPU and memory. Events: `kubectl -n kube-system logs ds/tetragon -c export-stdout`.
+
+Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea, Kyverno and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs; its [`test/shared-components.yaml`](https://github.com/deas/argocd-conductr/blob/wip/test/shared-components.yaml) lists where each pin sits, and its `shared-pins` target checks them.
 
 Manifests exist for the following, but they are **off** and not upgraded until a Ticket brings them back (a **Trial**). Each has a folder under `apps/infra/` (or a commented entry in its `kustomization.yaml`). You turn one on by adding a Kustomization for it to `envs/local/infrastructure.yaml` and uncommenting its source in `apps/infra/sources/kustomization.yaml`:
 
 - Knative (operator, Serving with Contour, Eventing): `apps/infra/knative`, `apps/infra/knative-contour`, `apps/infra/knative-config`
 - Loki/Promtail, Kubernetes Event Exporter: `apps/infra/observability`
-- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
+- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Without one, alerts go to the alert sink and sync results to Gitea ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
-- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo, MetalLB and external-mdns (replaced by cloud-provider-kind)
-- Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md)): uncomment `infra-kyverno`, `infra-kyverno-policies` and `apps-tenant-demo` in `envs/local/` and its source. Namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) then run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off.
+- Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo and MetalLB (replaced by cloud-provider-kind)
 - Crossplane, kept for learning: a spike Ticket ([trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
 
 Beyond deployments, we feature:
@@ -108,8 +149,8 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 1. `flux-system` (`envs/local`, created by the `FluxInstance`) creates the rest
 2. `infra-sources` (`apps/infra/sources`)
 3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
-4. `infra-cilium`, `infra-metrics-server` and `infra-monitoring` (after observability), `infra-gateway` (after Envoy Gateway)
-5. `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`
+4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring`, `infra-kyverno` and `infra-tetragon` (after observability), `infra-gateway` (after Envoy Gateway)
+5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`; `apps-podinfo-tetragon-test` (after test and Tetragon), and `podinfo-prod-tetragon` with prod
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 
@@ -141,9 +182,11 @@ make cluster-down    # tear the cluster back down, and forget its kube context
 
 The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). `main` gets `wip` as one squashed commit: `make squash-to-main` makes it locally with the branch switched to `main`, and pushing it is up to you; `make test-unit` fails when the branch settings name different branches. Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
 
-**SOPS.** Nothing enabled is encrypted. Parts that bring encrypted secrets need the private key at `keys/flux-conductr-priv.asc` (`make gen-keys`, or `make import-keys`; a new key needs its fingerprint in [`.sops.yaml`](./.sops.yaml) and the secrets re-encrypted). OpenTofu puts it into the `sops-gpg` Secret, which is empty without it.
-
 **Images.** We want the lifecycle of things (create/destroy) to be fast, and pulling images slows it down. If your machine runs [pull-through caches](https://maelvls.dev/docker-proxy-registry-kind/) on the `kind` Docker network (`make -C tf run-registry-proxy` starts one `registry:2` per upstream), point the kind node at them with `registry_mirrors` in `tf/terraform.tfvars` (example in `tf/sample.tfvars`). OpenTofu writes a containerd `hosts.toml` per registry; containerd falls back to the upstream when a cache is down. Changing the mirrors recreates the cluster on its next apply. For images you build: the [local registry](https://kind.sigs.k8s.io/docs/user/local-registry/) (`make -C tf run-registry`) or `kind load`.
+
+### Secrets
+
+Secrets use **SOPS** with GPG. Nothing enabled is encrypted. Parts that bring encrypted secrets need the private key at `keys/flux-conductr-priv.asc` (`make gen-keys`, or `make import-keys`; a new key needs its fingerprint in [`.sops.yaml`](./.sops.yaml) and the secrets re-encrypted). OpenTofu puts it into the `sops-gpg` Secret, which is empty without it. Secrets the cluster needs at bootstrap (the Receiver token, Gitea's write access for image automation, Flux's commit-status token) are created by OpenTofu, not committed.
 
 ### Local Endpoints
 
@@ -154,9 +197,10 @@ The UIs are behind the cluster's one Gateway (Envoy Gateway), one listener each:
 | Grafana   | 3000          |
 | Hubble UI | 8080          |
 | Gitea     | 3030          |
+| Flux      | 9080          |
 | podinfo   | 9898          |
 
-The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`.
+The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`. The Flux UI is the Flux Operator's [web UI](https://fluxoperator.dev/web-ui/): no login, read-only (no Secrets, no actions), reachable by anyone on this host.
 
 Loki, which is off, still publishes a NodePort when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
 
@@ -176,14 +220,19 @@ GitHub workflows (tools provisioned with `jdx/mise-action`):
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## TODO
+## Plans
 
-The Backlog is [`docs/TODO.md`](./docs/TODO.md); Plans and their Tickets live in [`docs/plans/`](./docs/plans/), one folder per area.
+Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
+Loose ends that are not Tickets yet, and the Tickets waiting on a human, are
+in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Known Issues
 
+- `make test` fails while the host disk is nearly full: the kind node sees the host's filesystem, and kube-prometheus-stack's `NodeFilesystemSpaceFillingUp` fires below about 15% free when the disk is filling. Free space, and it resolves.
+- With `GIT_SERVER=github`, image automation has no write access (OpenTofu creates Gitea's credentials only), so `ImageUpdateAutomation/podinfo` is not Ready: new podinfo tags are not committed.
+- Cilium and Tetragon need a Linux kernel with BTF. Checked on one Linux host (Arch, kernel 7.3) only; Docker Desktop on macOS is untested. A Trial that does not come up keeps `make test` from passing, like any other component.
 - knative challenging (Some bits need `kustomize.toolkit.fluxcd.io/substitute: disabled` in our context, other things need tweaks to upstream yaml to play with GitOps "... configured")
 
 ## References

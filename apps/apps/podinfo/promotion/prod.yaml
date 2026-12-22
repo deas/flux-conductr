@@ -1,0 +1,55 @@
+# prod runs stages/prod as of the newest release tag; nothing until the first
+# promotion. The URL is rewritten to the Git Server's like the FluxInstance's.
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: podinfo-prod
+spec:
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      name: podinfo-releases
+  resources:
+    - apiVersion: source.toolkit.fluxcd.io/v1
+      kind: GitRepository
+      metadata:
+        name: podinfo-prod
+        namespace: flux-system
+      spec:
+        interval: 10m
+        url: https://github.com/deas/flux-conductr.git
+        ref:
+          tag: << inputs.tag | quote >>
+        ignore: |
+          /*
+          !/apps/apps/podinfo/
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: podinfo-prod
+        namespace: flux-system
+      spec:
+        interval: 10m
+        sourceRef:
+          kind: GitRepository
+          name: podinfo-prod
+        path: ./apps/apps/podinfo/stages/prod
+        prune: true
+        wait: true
+        timeout: 5m
+    # Tetragon's policies for prod (trials 03), from the Tracked Branch, not
+    # the tag: a rollback keeps them.
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: podinfo-prod-tetragon
+        namespace: flux-system
+      spec:
+        interval: 10m
+        sourceRef:
+          kind: GitRepository
+          name: flux-system
+        path: ./apps/apps/podinfo/tetragon/prod
+        prune: true
+        dependsOn:
+          - name: podinfo-prod
+          - name: infra-tetragon

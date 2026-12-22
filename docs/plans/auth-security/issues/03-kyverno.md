@@ -84,3 +84,4 @@ plain manifests (not what a HelmRelease renders, not signatures); the demo
 tenant needs `GIT_SERVER=gitea`, since its sources are only allowed from
 Gitea. `make set-gitops-rev` now sets its branch too.
 2026-12-22 — Off again: after `make cluster-down` / `make cluster-up`, `make test` passed (150s); 11 Kustomizations Ready, no `kyverno` or `tenant-demo` namespace. Done.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f)): a Trial comes up with every cold rebuild. Kyverno, off, is no Trial now; [04](./04-kyverno-on-every-rebuild.md) decides whether it comes up with every rebuild or stays an off part.

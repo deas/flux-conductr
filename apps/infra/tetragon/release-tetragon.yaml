@@ -1,0 +1,48 @@
+# Raw events, only what a policy matched:
+#   kubectl -n kube-system logs ds/tetragon -c export-stdout
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tetragon
+  namespace: kube-system
+spec:
+  releaseName: tetragon
+  chart:
+    spec:
+      chart: tetragon
+      version: "1.8.0"
+      sourceRef:
+        kind: HelmRepository
+        name: cilium
+        namespace: flux-system
+  interval: 1h
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+  values:
+    tetragon:
+      # Export only what a policy matched. A match can carry no pod (a shell
+      # started by `kubectl exec` is still runc when the policy sees it), so
+      # events without a namespace stay; the chart's default drops them.
+      exportAllowList: |-
+        {"event_set":["PROCESS_KPROBE"]}
+      exportDenyList: |-
+        {"health_check":true}
+        {"namespace":["cilium", "kube-system"]}
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+      prometheus:
+        serviceMonitor:
+          enabled: true
+    tetragonOperator:
+      prometheus:
+        serviceMonitor:
+          enabled: true
+    # CRDs from the chart, so Flux owns them, not the operator at runtime
+    crds:
+      installMethod: helm

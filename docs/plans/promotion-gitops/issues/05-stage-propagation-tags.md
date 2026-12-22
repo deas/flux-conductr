@@ -1,6 +1,6 @@
 # 05 — Stage propagation without Kargo: tags as Freight
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 Type: Trial
 
@@ -56,14 +56,40 @@ in-cluster Gitea over plain http with its login.
 
 ## Acceptance
 
-- [ ] A sample app (podinfo, or a port of the sibling's `orders`) runs as
+- [x] A sample app (podinfo, or a port of the sibling's `orders`) runs as
       `<app>-test` and `<app>-prod` namespaces on the local cluster.
-- [ ] A commit reaches test only; `tools/promote` refuses an unverified
+- [x] A commit reaches test only; `tools/promote` refuses an unverified
       revision and promotes a verified one; prod then runs it.
-- [ ] Rollback to the previous tag works.
-- [ ] Off on a fresh clone; `make test` passes either way.
+- [x] Rollback to the previous tag works.
+- [x] It comes up with every cold rebuild and `make test` passes; with it
+      removed the cluster still reaches the Baseline.
 
 ## Comments
 
 2026-12-21 — Filed from a design discussion, open for a human to triage.
 2026-12-21 — Triage: ready-for-agent — the design stands as written; start with the `GiteaTag` provider check.
+2026-12-22 — The Trial definition changed (argocd-conductr [`9651e4f`](https://github.com/deas/argocd-conductr/commit/9651e4f), the user's choice across the siblings): a Trial comes up with every cold rebuild, and the cluster is healthy without it. Acceptance rewritten: on with every rebuild, not off on a fresh clone.
+2026-12-22 — Built (`apps/apps/podinfo`, `tools/promote`, `tools/gitea tags|tag`):
+- The `GiteaTag` provider reads the in-cluster Gitea over plain http with no
+  token (the repo is public). A tag prefix (`podinfo/v1.0.0`) does not parse
+  as semver in the provider, so a release tag is `v<semver>+<app>`: the build
+  metadata names the app, `includeTag` picks it, `semver` orders it.
+- The gate is the test Kustomization (`wait: true`) Ready at the revision,
+  read from its `lastAppliedRevision`; tags go on Gitea's commit through its
+  API, since `tools/gitops-push` makes Gitea's SHAs differ from local ones.
+  No Canary in the stages: the sample stays small; acme keeps Flagger.
+- Proven on the running cluster: `tools/promote podinfo 1.0.0 deadbeef` was
+  refused; 1.0.0 put "release 1" in prod; a commit with "release 2" reached
+  test only; 1.1.0 promoted it; 1.1.1 on 1.0.0's commit rolled prod back to
+  "release 1". Each change reached prod within the provider's 1m interval.
+- Open: the cold rebuild with `make test`. `make test` on the running cluster
+  was cut short when the host's load average went past 300 (other clusters)
+  and its control plane lost its leases. Prod is empty after a rebuild until
+  the first promotion (Gitea starts with no tags).
+- The ADR this asks for waits on a human deciding the approach (06 compares).
+2026-12-22 — Done. Cold rebuild (host load back to normal): up in 1.5 min,
+`make test` passed (225 s), all Kustomizations Ready, test ran "release 2",
+prod empty (no tags yet). Probe `make gitea-push` of a commit removing both
+stage Kustomizations: `podinfo-test`, the provider and the ResourceSet were
+pruned, `make test` passed (75 s); the revert brought them back, and
+`tools/promote podinfo 1.0.0` on the fresh cluster put prod at "release 2".
