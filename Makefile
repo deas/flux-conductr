@@ -27,7 +27,7 @@ install-tools: ## Install all the tools
 
 .PHONY: cluster-up
 cluster-up: ## Bring up the local kind cluster, reading GIT_SERVER (gitea by default, github or a repo URL)
-	cd tf && tofu workspace select default && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply
+	cd tf && $(MAKE) .terraform && tofu workspace select default && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply
 	$(MAKE) cloud-provider-kind
 	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
 
