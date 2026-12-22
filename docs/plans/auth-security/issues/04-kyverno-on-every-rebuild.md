@@ -58,3 +58,9 @@ so; then this Ticket is done.
   matters only for turning Kyverno off on a running cluster; a rebuild
   does not have them. If needed, a follow-up keeps the namespace outside
   the pruned Kustomization, or deletes the webhooks when turning it off.
+2026-12-22 — Follow-up for the leftover webhooks: the `kyverno` namespace
+carries `kustomize.toolkit.fluxcd.io/prune: disabled`, so removing the
+Kustomizations deletes the HelmRelease while the namespace stays and the
+chart's pre-delete hooks (scale to zero, remove webhooks) can run. The CRDs
+stay by the chart's design (`helm.sh/resource-policy: keep`). Open: a removal
+probe on the cluster showing no Kyverno webhook is left.
