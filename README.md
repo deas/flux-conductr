@@ -68,6 +68,7 @@ Its **Core Components**:
 - Image Reflector/Image Automation: new podinfo tags are committed to the Git Server, then deployed
 - SOPS secrets (gpg), for parts that need them
 - Kyverno, a **Trial** (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it.
+- Stages without Kargo, a **Trial** ([promotion-gitops 05](./docs/plans/promotion-gitops/issues/05-stage-propagation-tags.md)): a second podinfo runs in `podinfo-test` from every commit, and in `podinfo-prod` from the newest release tag. `tools/promote podinfo 1.2.0` tags what test runs, only if test is Ready at it; `tools/promote podinfo 1.2.1 <older release commit>` rolls back. The Flux Operator's Gitea tag provider and a `ResourceSet` make prod follow the tag.
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs.
 
@@ -109,7 +110,7 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 2. `infra-sources` (`apps/infra/sources`)
 3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
 4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway` (after Envoy Gateway)
-5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies)
+5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 

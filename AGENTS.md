@@ -33,8 +33,12 @@ bootstrap.
   Kustomization.
 - `apps/apps/<app>/` — the sample podinfo app (`acme`) with its Flagger
   `Canary` (load tester, metric checks), its `Probe` and alert, and
-  `flux-system` with its image update automation. Off parts (Terraform CRs,
-  Slack) stay commented in their `kustomization.yaml`.
+  `flux-system` with its image update automation. `podinfo` runs through two
+  stages (a Trial): every commit lands in `stages/test`, and prod runs
+  `stages/prod` as of the newest `v<semver>+podinfo` tag on the Git Server,
+  which `tools/promote` pushes only for a revision test runs Ready (or an
+  earlier release, the rollback). Off parts (Terraform CRs, Slack) stay
+  commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be
   confused with `tf/`.
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -45,7 +49,7 @@ bootstrap.
 - `test/` — the Baseline check (Go, Ginkgo): a pure verdict
   (`baseline.go`) with unit tests, and the live gather (`cluster_test.go`).
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
-  `cloud-provider-kind`, `gateway-urls`, `validate.sh`, `host-port`,
+  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
 - `keys/` — public ssh/gpg keys (tracked); private keys are generated there
   and gitignored.
@@ -64,7 +68,9 @@ one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 `infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`,
 `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway`
 (after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
-`infra-kyverno-policies` → `apps-tenant-demo`. A broken component keeps only
+`infra-kyverno-policies` → `apps-tenant-demo`; the stages Trial adds
+`apps-podinfo-test` and `apps-podinfo-promotion`, which generates
+`podinfo-prod`. A broken component keeps only
 itself and what depends on it from Ready.
 
 - A component whose manifests need another's CRDs (`ServiceMonitor`s, the
