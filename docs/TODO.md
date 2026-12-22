@@ -13,6 +13,9 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
 - [x] An alert fires when podinfo stops answering, so the Baseline catches it
       ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
+- [ ] Turning Kyverno off on a running cluster leaves its webhooks and CRDs
+      behind (harmless for ordinary objects; a rebuild has none)
+      ([auth-security 04](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md)).
 - [x] `main` gets `wip` as one squashed commit with its Tracked Branch
       switched, like the sibling; the real `main` still waits for a human
       ([promotion-gitops 08](./plans/promotion-gitops/issues/08-release-to-main.md)).
@@ -71,9 +74,6 @@ status and decisions.
   [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
 - `needs-triage`, after argocd-conductr's trials 07: trials
   [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md)
-- `ready-for-human`: auth-security
-  [04 Kyverno on with every rebuild](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md):
-  switched on; the cold-rebuild proof waits for your go
 
 Ready for an agent: promotion-gitops
 [05 stage propagation with tags](./plans/promotion-gitops/issues/05-stage-propagation-tags.md),

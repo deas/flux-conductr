@@ -1,6 +1,6 @@
 # 04 — Kyverno: on with every rebuild, or an off part
 
-Status: ready-for-human — the cold-rebuild proof is the user's call
+Status: done
 Blocked by: none
 
 The Kyverno spike ([03](./03-kyverno.md)) was proven and then turned off on a
@@ -21,7 +21,7 @@ like Knative. Pick one:
 
 ## Acceptance
 
-- [ ] On: a cold rebuild brings it up and `make test` passes; with its
+- [x] On: a cold rebuild brings it up and `make test` passes; with its
       Kustomizations removed the cluster still reaches the Baseline.
 
 ## Comments
@@ -39,3 +39,22 @@ argocd-conductr, which ports this setup in its auth-security 02.
 Open step: a cold rebuild with `make test`, and the Baseline with its
 Kustomizations removed. That runs in the Main checkout when the user says
 so; then this Ticket is done.
+2026-12-22 — Proven, on the user's go; done.
+- Cold rebuild: `make cluster-down` (it also forgot the kube context, as
+  promotion-gitops 08 added), `make cluster-up` (07:56–07:58) and
+  `make test` passed (286 s). All 15 Kustomizations Ready, including the
+  three Kyverno ones; the tenant got its NetworkPolicy and quota, and its
+  pod its default requests.
+- Removed: the probe `6a4120c` (the three Kustomizations deleted), pushed
+  to Gitea. Flux pruned Kyverno and the tenant, and `make test` passed. The
+  revert `f84aaed` brought all three back, and `make test` passed again.
+- Finding: removing Kyverno leaves its ten admission webhooks and 20 CRDs
+  behind. Kyverno registers the webhooks itself, and its uninstall hook
+  (`webhooksCleanup`, on by default) did not clean them, most likely because
+  Flux pruned the `kyverno` namespace together with the HelmRelease. Eight
+  fail closed, but only on Kyverno's own kinds and on objects labelled
+  `generate.kyverno.io/policy-name`, so ordinary objects were still
+  admitted (server dry-runs of a ConfigMap, a Pod and a Namespace). It
+  matters only for turning Kyverno off on a running cluster; a rebuild
+  does not have them. If needed, a follow-up keeps the namespace outside
+  the pruned Kustomization, or deletes the webhooks when turning it off.
