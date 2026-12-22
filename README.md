@@ -62,6 +62,7 @@ Its **Core Components**:
 - Cilium (CNI, kube-proxy replacement, Hubble UI). OpenTofu installs it at bootstrap, then Flux takes it over.
 - Envoy Gateway: the cluster's one Gateway, its LoadBalancer IP from [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind) on the host
 - Kube-Prometheus (Prometheus, Alertmanager, Grafana) with the Flux metrics (kube-state-metrics) and dashboards, and the Gateway's per-route metrics
+- An alert sink: Alertmanager sends every firing alert except `Watchdog` to a small in-cluster echo server, so `kubectl -n monitoring logs deploy/alert-sink` shows them, firing and resolved, without any account
 - Blackbox exporter: probes podinfo, so an app that stops answering fires an alert and fails the Baseline
 - Metrics Server
 - Flagger: the sample app podinfo (namespace `acme`) rolls out as a canary through the Gateway, promoted only if its success rate and latency hold under a load test
@@ -76,7 +77,7 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 
 - Knative (operator, Serving with Contour, Eventing): `apps/infra/knative`, `apps/infra/knative-contour`, `apps/infra/knative-config`
 - Loki/Promtail, Kubernetes Event Exporter: `apps/infra/observability`
-- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Alertmanager has no receiver yet ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
+- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Without one, alerts go to the alert sink and sync results to Gitea ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
 - Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo and MetalLB (replaced by cloud-provider-kind)
