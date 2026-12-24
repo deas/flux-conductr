@@ -1,6 +1,6 @@
 # 11 — `main` is the only long-lived branch
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 09, 10
 
 Main checkout only from the merge commit on: it moves the cluster from
