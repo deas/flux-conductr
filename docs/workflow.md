@@ -122,21 +122,21 @@ repo, `make set-gitops-repo NEW_URL=…`.
 
 **Purpose:** move podinfo from its test stage to prod (a Trial,
 [promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
-**Acts on:** the Gitea repo (a release tag), and through Flux `podinfo-prod`.
+**Acts on:** the Gitea repo (a promotion tag), and through Flux `podinfo-prod`.
 **Main checkout only:** yes.
-**Needs:** a cluster on Gitea; for a new release, `apps-podinfo-test` Ready
-at the revision.
+**Needs:** a cluster on Gitea; for a commit not promoted before,
+`apps-podinfo-test` Ready at the revision.
 
 ```sh
 tools/promote podinfo 1.2.0                     # what test runs now
-tools/promote podinfo 1.2.1 <older release sha> # the rollback
+tools/promote podinfo 1.2.1 <promoted sha>      # the rollback
 ```
 
 **Done when:** `podinfo-prod` is Ready at `v<version>+podinfo`, within the
 provider's one-minute interval.
 
 `tools/promote` tags a commit `v<version>+podinfo` on the Gitea repo, only if
-test runs it Ready or it was released before. A `ResourceSet` makes prod
+test runs it Ready or it was promoted before. A `ResourceSet` makes prod
 follow the newest such tag. Gitea starts with no tags, so prod is empty
 until the first promotion; a rebuild starts over.
 
@@ -165,7 +165,7 @@ merged into `wip`.
 
 **Purpose:** remove the cluster and forget its OpenTofu state, so the next
 Bring up starts clean.
-**Acts on:** the cluster, and its Gitea with it (release tags included).
+**Acts on:** the cluster, and its Gitea with it (promotion tags included).
 **Main checkout only:** yes.
 **Needs:** the Main checkout's tofu state.
 
