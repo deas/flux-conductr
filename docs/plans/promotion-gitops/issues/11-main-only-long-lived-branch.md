@@ -94,3 +94,13 @@ and rollback with Ticket 09's names: `tools/promote podinfo 1.0.0` tagged
 `tools/promote podinfo 1.1.1 77f5f54` and prod was Ready at
 `v1.1.1+podinfo@sha1:77f5f54…`. `make test` passed again after it. `main`'s
 merge commit is `b624a5b`; two docs commits of this Ticket follow it.
+
+2026-12-24 — Two more checks on the rebuilt cluster, before the push. Image
+automation writes to `main`: a throwaway branch with acme's podinfo tag at
+`7.0.0`, sent by `make gitea-push`, and the bot pushed `803df96`
+("image automation: 7.0.0 -> 7.1.0") onto Gitea's `main`, which Flux
+applied (`apps-acme` at it, the HelmRelease's tag `7.1.0`). `tools/promote
+podinfo 1.2.0 8543941` (that commit's parent, on Gitea, never promoted, and
+test past it), full and short, refused with exit 1; no tag, prod stayed at
+`v1.1.1+podinfo`. Then `make gitea-push` from `main` again, the branch
+deleted, and `make test` passed at `dffee54`.
