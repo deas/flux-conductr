@@ -44,7 +44,7 @@ Today `apps/infra/crossplane` is off and stale (HelmRelease
 ## Sibling
 
 `argocd-conductr`'s
-[trials 02 Crossplane](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/trials/issues/02-crossplane.md)
+[trials 02 Crossplane](https://github.com/deas/argocd-conductr/blob/main/docs/plans/trials/issues/02-crossplane.md)
 (`ready-for-human`) wants one Composition provisioning from a claim, synced
 by Argo CD. The same `App` definition and Crossplane version in both repos
 would make Crossplane a Shared Component; agree on that before step 3.

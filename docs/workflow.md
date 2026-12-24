@@ -11,7 +11,7 @@ Every loop says:
 
 - **Acts on** — which cluster or Git Server it changes.
 - **Main checkout only** — *yes* when it acts on the cluster or a Git
-  Server. Any other checkout (a Lane, a second clone) has no tofu state, and
+  Server. Any other checkout (a worktree, a second clone) has no tofu state, and
   would build a second cluster under the same name.
 - **Needs** — what must be in place first.
 - **Done when** — the end state you can observe.
@@ -31,7 +31,7 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt                      # tofu fmt --check
 make lint                     # go vet + tflint
-make validate                 # yq, kustomize build, kubeconform, the Kyverno Deny policies
+make validate                 # yq, kustomize build, kubeconform, image automation off, the Kyverno Deny policies
 make test-unit                # unit tests, incl. the Tracked Branch and the docs' make targets
 make -C tf generate-docs      # after changing tf/variables.tf
 ```
@@ -42,9 +42,10 @@ workflow runs `tools/validate.sh`.
 
 The unit tests include two guards:
 
-- **Tracked Branch.** On `main` or `wip`, every Tracked Branch setting
-  (the `FluxInstance`'s `spec.sync.ref`, image automation's and the demo
-  tenant's `branch:`) must name that branch.
+- **Tracked Branch.** On every branch, worktrees included, every Tracked
+  Branch setting (the `FluxInstance`'s `spec.sync.ref`, image automation's
+  and the demo tenant's `branch:`) must name `main`, the only long-lived
+  branch ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)).
 - **Make targets in the docs.** README, AGENTS.md, Copilot's instructions
   and `docs/*.md` may name only `make` targets that the root or `tf/`
   Makefile documents with `##`. Plans and Tickets are dated records and are
@@ -106,66 +107,69 @@ make test          # the Baseline still holds
 test` passes. Gitea shows Flux's sync result as a commit status on each
 commit.
 
-`gitea-push` pushes the current branch as the Tracked Branch through a
-temporary clone that rewrites the repo URLs to Gitea's (`tools/gitops-push`);
-your checkout and GitHub keep the GitHub URL. The rewrite gives every push
+`gitea-push` pushes the current branch as the Tracked Branch `main` through a
+temporary clone (`tools/gitops-push`) that rewrites the repo URLs to Gitea's
+and turns image automation on (`make enable-image-automation`); your
+checkout and GitHub keep the GitHub URL and deploy no image automation
+([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)). So Gitea's copy
+differs from the checkout by more than its URLs. `make validate` checks
+both: off as committed, on in Gitea's copy. The extra commit gives every push
 new commit hashes, so Flux sees a new revision even when nothing changed.
-The push hook makes Flux sync at once. On a cluster that reads GitHub, `git
-push origin wip` instead: Flux polls every minute. Another Git Server:
-`make gitops-push PUSH_URL=… REPO_URL=…`.
+The push hook makes Flux sync at once. Unreleased work reaches a cluster
+only this way: a cluster that reads GitHub (`GIT_SERVER=github`) runs
+GitHub's `main`, the Release, not the checkout. Another Git Server: `make
+gitops-push PUSH_URL=… REPO_URL=…`.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`). To
-make Flux follow another branch, `make set-gitops-rev REV=<branch>`; another
-repo, `make set-gitops-repo NEW_URL=…`.
+make Flux read another repo, `make set-gitops-repo NEW_URL=…`.
 
 ## Promote
 
 **Purpose:** move podinfo from its test stage to prod (a Trial,
 [promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
-**Acts on:** the Gitea repo (a release tag), and through Flux `podinfo-prod`.
+**Acts on:** the Gitea repo (a promotion tag), and through Flux `podinfo-prod`.
 **Main checkout only:** yes.
-**Needs:** a cluster on Gitea; for a new release, `apps-podinfo-test` Ready
-at the revision.
+**Needs:** a cluster on Gitea; for a commit not promoted before,
+`apps-podinfo-test` Ready at the revision.
 
 ```sh
 tools/promote podinfo 1.2.0                     # what test runs now
-tools/promote podinfo 1.2.1 <older release sha> # the rollback
+tools/promote podinfo 1.2.1 <promoted sha>      # the rollback
 ```
 
 **Done when:** `podinfo-prod` is Ready at `v<version>+podinfo`, within the
 provider's one-minute interval.
 
 `tools/promote` tags a commit `v<version>+podinfo` on the Gitea repo, only if
-test runs it Ready or it was released before. A `ResourceSet` makes prod
+test runs it Ready or it was promoted before. A `ResourceSet` makes prod
 follow the newest such tag. Gitea starts with no tags, so prod is empty
 until the first promotion; a rebuild starts over.
 
-## Release to main
+## Release
 
-**Purpose:** make `main` the latest `wip`, as one commit, without `main`
-ever naming `wip`.
-**Acts on:** local `main` only; the push is a separate, deliberate step.
-**Main checkout only:** no.
-**Needs:** a clean working tree on `wip`.
+**Purpose:** publish what the cluster has proven: GitHub's `main` is the
+Release ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)).
+**Acts on:** GitHub's `main`, and every cluster that reads it.
+**Main checkout only:** yes — `make test` needs its cluster.
+**Needs:** the change committed on local `main` and pushed to Gitea (Change).
 
 ```sh
-make squash-to-main      # one commit on local main: wip's files, Tracked Branch switched to main
-git switch main          # then the Static checks
+make test               # the Baseline holds on what Gitea serves
 git push origin main
-git switch wip
 ```
 
-**Done when:** `git diff wip main` shows only the Tracked Branch settings,
-the Static checks pass on `main`, and `origin/main` is that commit.
+**Done when:** `origin/main` is the commit `make test` passed on, and CI is
+green on it.
 
-Nothing is committed to `main` but these squashes, and `main` is never
-merged into `wip`.
+`main` is the only long-lived branch: work on it or on a short-lived branch
+(a worktree's) that joins it. The one rule: `make test` passes before `git
+push origin main`.
 
 ## Tear down
 
 **Purpose:** remove the cluster and forget its OpenTofu state, so the next
 Bring up starts clean.
-**Acts on:** the cluster, and its Gitea with it (release tags included).
+**Acts on:** the cluster, and its Gitea with it (promotion tags included).
 **Main checkout only:** yes.
 **Needs:** the Main checkout's tofu state.
 

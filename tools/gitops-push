@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Push the current branch to another Git Server, as the Tracked Branch Flux
-# syncs (named in envs/local/flux-system/flux-instance.yaml, e.g. wip),
-# with the repo URLs rewritten to REPO_URL (the URL Flux reads). The rewrite
-# is committed in a temporary clone and force pushed, so it exists only on
-# that server: the checkout and GitHub keep their URLs. Only committed work
-# is pushed.
+# syncs (main, named in envs/local/flux-system/flux-instance.yaml; ADR 0004),
+# with the repo URLs rewritten to REPO_URL (the URL Flux reads): unreleased
+# work reaches a cluster only this way. When that is the in-cluster Gitea, image automation is turned on as well: it runs
+# nowhere else (ADR 0004). Both are committed in a temporary clone and force
+# pushed, so they exist only on that server: the checkout and GitHub keep
+# their URLs and deploy no image automation. Only committed work is pushed.
 #
 # Usage: tools/gitops-push PUSH_URL REPO_URL
 set -euo pipefail
@@ -14,6 +15,7 @@ repo_url=${2:?REPO_URL (what Flux reads) is required}
 repo_root=$(git rev-parse --show-toplevel)
 branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
 tracked=$(yq '.spec.sync.ref | sub("^refs/heads/", "")' "$repo_root/envs/local/flux-system/flux-instance.yaml")
+in_cluster_gitea=$("$repo_root/tools/gitea" url)
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
@@ -28,6 +30,16 @@ clone_head() {
 
 rewrite_repo_urls() {
   make -s -C "$workdir/repo" set-gitops-repo NEW_URL="$repo_url"
+}
+
+# The bot has write access on the in-cluster Gitea only, and its commits are
+# safe to overwrite there.
+enable_image_automation() {
+  [ "$repo_url" = "$in_cluster_gitea" ] || return 0
+  make -s -C "$workdir/repo" enable-image-automation
+}
+
+commit_server_copy() {
   git -C "$workdir/repo" diff --quiet && return
   git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost \
     commit -qam "gitops-push: read from $repo_url"
@@ -40,5 +52,7 @@ push_branch() {
 log "Pushing $branch as $tracked, reading $repo_url"
 clone_head
 rewrite_repo_urls
+enable_image_automation
+commit_server_copy
 push_branch
 log "Done"

@@ -8,7 +8,7 @@ Zipkin went with Istio, and with it the spans Istio's sidecars created for
 free. Hubble sees connections and requests, not a request's path across
 services. This brings tracing back without a mesh, together with
 `argocd-conductr`'s
-[observability 04 "Tracing (Zipkin / Tempo) + OpenTelemetry"](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md)
+[observability 04 "Tracing (Zipkin / Tempo) + OpenTelemetry"](https://github.com/deas/argocd-conductr/blob/main/docs/plans/observability/issues/04-tracing-otel.md)
 (`ready-for-human`, nothing built yet; it also mentions evaluating the Aspire
 dashboard).
 

@@ -6,8 +6,8 @@
 #   tools/promote APP VERSION [REVISION]
 #
 # REVISION (a commit on the Git Server, default: what test runs) must be
-# verified: either test runs it and is Ready, or it was released before -
-# promoting an older release under a new version is the rollback.
+# verified: either test runs it and is Ready, or it was promoted before -
+# promoting it again under a new version is the rollback.
 set -euo pipefail
 
 app=${1:?Usage: $0 APP VERSION [REVISION]}
@@ -27,7 +27,7 @@ test_is_ready() {
   [ "$(kc -n flux-system get kustomization "$test_ks" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" = True ]
 }
 
-released_commit() {
+promoted_commit() {
   "$tools_dir/gitea" tags | awk -v app="+$app" -v rev="$1" 'index($1, app) && index($2, rev) == 1 {print $2; exit}'
 }
 
@@ -37,14 +37,14 @@ verified_commit() {
   if [[ -n "$tested" && "$tested" == "$rev"* ]] && test_is_ready; then
     echo "$tested"
   else
-    released_commit "$rev"
+    promoted_commit "$rev"
   fi
 }
 
 revision=${3:-$(test_revision)}
 commit=$(verified_commit "$revision")
 if [ -z "$commit" ]; then
-  echo "Refusing $revision: $test_ks is not Ready at it, and it was never released" >&2
+  echo "Refusing $revision: $test_ks is not Ready at it, and it was never promoted" >&2
   exit 1
 fi
 "$tools_dir/gitea" tag "$tag" "$commit"

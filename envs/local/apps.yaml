@@ -1,4 +1,5 @@
-# The sample app and Flux's automation for it, under apps/apps/.
+# The sample apps, under apps/apps/. Image automation for podinfo is
+# image-automation.yaml, on only in the in-cluster Gitea's copy.
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -11,16 +12,6 @@ spec:
     - name: infra-observability
     - name: infra-gateway
   path: ./apps/apps/acme
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: apps-flux-system
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: apps-acme
-  path: ./apps/apps/flux-system
 ---
 # A Trial (auth-security 03, 04): Kyverno comes up with every cold rebuild.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -35,7 +26,7 @@ spec:
   path: ./apps/apps/tenant-demo
 ---
 # A Trial (promotion-gitops 05): podinfo through two stages. Every commit
-# lands in test; prod runs the newest release tag (tools/promote).
+# lands in test; prod runs the newest promotion tag (tools/promote).
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:

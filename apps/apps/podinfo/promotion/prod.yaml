@@ -1,4 +1,4 @@
-# prod runs stages/prod as of the newest release tag; nothing until the first
+# prod runs stages/prod as of the newest promotion tag; nothing until the first
 # promotion. The URL is rewritten to the Git Server's like the FluxInstance's.
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
@@ -7,7 +7,7 @@ metadata:
 spec:
   inputsFrom:
     - kind: ResourceSetInputProvider
-      name: podinfo-releases
+      name: podinfo-promotions
   resources:
     - apiVersion: source.toolkit.fluxcd.io/v1
       kind: GitRepository

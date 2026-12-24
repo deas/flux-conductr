@@ -3,22 +3,22 @@ package test
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 )
 
-// The long-lived branches a cluster can track; Lanes inherit wip's settings.
-var longLivedBranches = map[string]bool{"main": true, "wip": true}
+// trackedBranch is the only long-lived branch; every branch and worktree
+// carries its settings (ADR 0004).
+const trackedBranch = "main"
 
-// A Tracked Branch setting: a ref, branch or revision line naming a
-// long-lived branch, commented out or not.
-var branchPinLine = regexp.MustCompile(`(?m)^\s*(?:#\s*)?(?:-\s+)?(?:ref|branch|revision):\s*"?(?:refs/heads/)?(main|wip)"?\s*$`)
+// A Tracked Branch setting: a ref, branch or revision line naming a branch,
+// commented out or not. Substituted values (${...}) are not settings.
+var branchPinLine = regexp.MustCompile(`(?m)^\s*(?:#\s*)?(?:-\s+)?(?:ref|branch|revision):\s*"?(?:refs/heads/)?([\w./-]+)"?\s*$`)
 
-// trackedBranchPaths are the files `make set-gitops-rev` moves. Other files
-// may name main on purpose (an upstream repo's GitRepository).
+// trackedBranchPaths are the files holding Tracked Branch settings. Other
+// files may name another branch on purpose (an upstream repo's GitRepository).
 var trackedBranchPaths = []string{
 	"envs/local/flux-system/flux-instance.yaml",
 	"apps/apps/flux-system/automation-podinfo.yaml",
@@ -59,25 +59,6 @@ func pinsNotNaming(branch string, files map[string]string) []string {
 	}
 	sort.Strings(stray)
 	return stray
-}
-
-// checkedBranch is the branch the settings must name: a PR's target in CI,
-// the pushed branch in CI, else the checkout's branch.
-func checkedBranch(getenv func(string) string, gitBranch func() (string, error)) (string, error) {
-	for _, name := range []string{"GITHUB_BASE_REF", "GITHUB_REF_NAME"} {
-		if value := getenv(name); value != "" {
-			return value, nil
-		}
-	}
-	return gitBranch()
-}
-
-func currentGitBranch() (string, error) {
-	out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output()
-	if err != nil {
-		return "", fmt.Errorf("git rev-parse: %w", err)
-	}
-	return strings.TrimSpace(string(out)), nil
 }
 
 // trackedBranchFiles reads trackedBranchPaths under root, keyed by path.

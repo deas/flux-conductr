@@ -63,13 +63,36 @@ find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' fil
     fi
 done
 
+# Image automation runs only when the in-cluster Gitea is the Git Server
+# (ADR 0004): off as committed, on once tools/gitops-push has run
+# `make enable-image-automation` in Gitea's copy.
+deploys_image_automation() {
+  kustomize build "$1/envs/local" "${kustomize_flags[@]}" |
+    yq -e 'select(.kind == "Kustomization" and .spec.path == "./apps/apps/flux-system")' > /dev/null 2>&1
+}
+
+echo "INFO - Validating image automation: off as committed, on in Gitea's copy"
+gitea_copy=$(mktemp -d)
+trap 'rm -rf "$schemas" "$gitea_copy"' EXIT
+cp -r Makefile envs "$gitea_copy"
+make -s -C "$gitea_copy" enable-image-automation
+if deploys_image_automation .; then
+  echo "ERROR - envs/local deploys image automation as committed" >&2
+  exit 1
+fi
+if ! deploys_image_automation "$gitea_copy"; then
+  echo "ERROR - make enable-image-automation does not deploy image automation" >&2
+  exit 1
+fi
+kustomize build "$gitea_copy/envs/local" "${kustomize_flags[@]}" | kubeconform "${kubeconform_config[@]}"
+
 # The Kyverno Deny ValidatingPolicies (apps/infra/kyverno-policies, a Trial)
 # against the plain manifests Flux applies into namespaces, as Gitea's copy
 # has them: the apps, and each tenant's own sync into its targetNamespace.
 # Only the cluster checks what a HelmRelease renders and image signatures.
 policies_dir=apps/infra/kyverno-policies
 kyverno_dir=$(mktemp -d)
-trap 'rm -rf "$schemas" "$kyverno_dir"' EXIT
+trap 'rm -rf "$schemas" "$gitea_copy" "$kyverno_dir"' EXIT
 
 # As the Git Server's copy has them: tools/gitops-push points the repo URLs
 # at the in-cluster Gitea.

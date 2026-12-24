@@ -1,7 +1,8 @@
 # Make will use bash instead of sh
 SHELL := /usr/bin/env bash
 
-DOCKER_RESTART = no
+# unless-stopped: a running cluster comes back after boot, a stopped one stays stopped
+DOCKER_RESTART = unless-stopped
 
 TF_LOG = OFF # OFF, TRACE, DEBUG, INFO, WARN or ERROR
 # TF_LOG_CORE/TF_LOG_PROVIDER=
@@ -38,6 +39,7 @@ apply: .terraform ## Reconcile everything (creates the kind cluster first if nee
 	@ports=$$(../tools/kind-ports) && \
 	TF_LOG=$(TF_LOG) tofu apply -target=kind_cluster.default -var-file=$(TFVARS) -var "extra_port_mappings=$$ports" -auto-approve && \
 	TF_LOG=$(TF_LOG) tofu apply -var-file=$(TFVARS) -var "extra_port_mappings=$$ports" -auto-approve && \
+	$(MAKE) --no-print-directory docker-update-restart && \
 	../tools/kind-ports --urls
 
 .PHONY: urls

@@ -1,6 +1,6 @@
 # podinfo through two stages (promotion-gitops 05, a Trial). Flux applies
 # stages/test and promotion/ (envs/local/apps.yaml), and stages/prod at the
-# newest release tag; this file only lets tools/validate.sh render them all.
+# newest promotion tag; this file only lets tools/validate.sh render them all.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

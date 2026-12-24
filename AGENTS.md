@@ -18,12 +18,16 @@ bootstrap.
   `argocd-conductr` and `ka0s` share): `infrastructure.yaml` and `apps.yaml`
   hold one Flux `Kustomization` per component or app; `kustomization.yaml`
   patches in what they share (source, prune, SOPS, `postBuild`).
+  `image-automation.yaml` (`apps-flux-system`) is not listed there as
+  committed: `tools/gitops-push` lists it in the in-cluster Gitea's copy
+  (`make enable-image-automation`), so image automation runs only with
+  Gitea as the Git Server (ADR 0004). Never commit it listed.
   - `envs/local/flux-system/` holds Flux itself (ADR 0002): the Flux
     Operator's `HelmRelease`, the `FluxInstance` (Flux's exact version, its
     components, the sync URL and Tracked Branch), the Git Server's
     `Receiver` and the commit-status `Alert`. OpenTofu applies the first two
-    at bootstrap; then Flux manages them. Change the branch and URL with
-    `make set-gitops-rev` / `make set-gitops-repo`; customizations go into
+    at bootstrap; then Flux manages them. The branch is `main`; change the
+    URL with `make set-gitops-repo`; customizations go into
     `FluxInstance.spec.kustomize.patches`.
 - `apps/infra/<component>/` — one folder per platform component (HelmRelease
   + namespace + kustomization). `apps/infra/sources/` holds every
@@ -37,7 +41,7 @@ bootstrap.
   stages (a Trial): every commit lands in `stages/test`, and prod runs
   `stages/prod` as of the newest `v<semver>+podinfo` tag on the Git Server,
   which `tools/promote` pushes only for a revision test runs Ready (or an
-  earlier release, the rollback); `podinfo/tetragon` holds Tetragon's
+  commit promoted before, the rollback); `podinfo/tetragon` holds Tetragon's
   policies for both stages. `tenant-demo` is the tenant Kyverno guards. Off
   parts (Terraform CRs, Slack) stay commented in their `kustomization.yaml`.
 - `modules/` — Terraform modules for tofu-controller, which is off. Not to be
@@ -70,7 +74,7 @@ one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 `infra-gitea`, `infra-observability`,
 `infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`,
 `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway`
-(after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
+(after Envoy Gateway) → `apps-acme` → `apps-flux-system` (in Gitea's copy only); the Kyverno Trial adds
 `infra-kyverno-policies` → `apps-tenant-demo`; the stages Trial adds
 `apps-podinfo-test` and `apps-podinfo-promotion`, which generates
 `podinfo-prod`; the Tetragon Trial adds `infra-tetragon` (after
@@ -87,11 +91,14 @@ itself and what depends on it from Ready.
   values. Literal `${...}` in upstream manifests/dashboards must carry the
   annotation `kustomize.toolkit.fluxcd.io/substitute: disabled`, or flux
   mangles them.
-- Branches: Flux syncs the Tracked Branch `wip` (`FluxInstance`
-  `spec.sync.ref`), and image automation checks out and pushes the same
-  branch on the Git Server (`apps/apps/flux-system/automation-podinfo.yaml`);
-  `make set-gitops-rev` changes both, and a unit check (`test/tracked_branch.go`)
-  fails when they name different branches.
+- Branches: `main` is the only long-lived branch (ADR 0004). Flux syncs it
+  as the Tracked Branch (`FluxInstance` `spec.sync.ref`), and image
+  automation checks out and pushes it on the Git Server
+  (`apps/apps/flux-system/automation-podinfo.yaml`). Every branch and
+  worktree carries these settings naming `main`, and a unit check
+  (`test/tracked_branch.go`) fails when one names another branch. Unreleased
+  work reaches a cluster only through Gitea (`make gitea-push` pushes the
+  checked-out branch as `main`).
 - OpenTofu reads what it installs at bootstrap from the files Flux manages
   it from afterwards: cilium (`apps/infra/cilium/release-cilium.yaml`),
   the Flux Operator and the `FluxInstance` (`envs/local/flux-system/`)
@@ -100,7 +107,7 @@ itself and what depends on it from Ready.
 - Shared Components stay at `argocd-conductr`'s exact versions: a bump in
   one repo is a Ticket in the other. The list, with where each pin sits in
   both repos, is argocd-conductr's `test/shared-components.yaml`; its
-  `shared-pins` target reads this repo's `wip` on GitHub and fails on any
+  `shared-pins` target reads this repo's `main` on GitHub and fails on any
   mismatch. Moving or renaming a pinned file or field here breaks that
   check, so change the list there in step.
 
@@ -121,7 +128,8 @@ cloud-provider-kind and adds Gitea's push hook.
 - The Git Server is `GIT_SERVER` (`gitea` by default, `github` or a repo
   URL). With Gitea, every apply pushes the current branch's **committed**
   state there first (`tools/gitea push`), so commit before `cluster-up` or
-  `make gitea-push`.
+  `make gitea-push`. `github` deploys GitHub's `main`, the Release, not the
+  checkout (ADR 0004).
 - The UIs are behind the Gateway (`apps/infra/gateway`), one
   listener per UI (Grafana, Hubble UI, Gitea, Flux, podinfo); `make cluster-urls`
   prints them with their logins. `tools/kind-ports` keeps
@@ -143,7 +151,7 @@ is done); `make` lists every target.
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
 | Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
 | Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
-| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
+| Release | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
 | Tear down | `make cluster-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -228,20 +236,20 @@ The five default roles, written as the ticket's `Status:` line. See
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-## Lanes
+## Worktrees
 
-A Lane is one agent's own git worktree and branch of this repo; the human
-keeps the main checkout and merges what a Lane hands back. Several agents
-can work here at once, each in its own Lane on branch `feature-<lane>`.
+A worktree is one agent's own git worktree and short-lived branch of this
+repo; the human keeps the Main checkout and merges what a worktree hands
+back. Several agents can work here at once, each in its own worktree.
 This repo's specifics:
 
-- **Base `wip`.** `.lane` names it: Lanes are cut from `wip`, the
-  long-lived working branch, and count as merged once in `wip`. `main`
-  trails it: `make squash-to-main` releases `wip` to it as one commit.
+- **Base `main`.** Worktrees are cut from `main`, the only long-lived branch
+  (ADR 0004), and count as merged once in `main`. They carry its Tracked
+  Branch settings unchanged.
 - **Single-runtime.** The cluster belongs to the Main checkout. Its
   OpenTofu state (`tf/terraform.tfstate`) and the local `tf/terraform.tfvars`
   are gitignored and stay there, and the kind cluster name is fixed
-  (`flux-conductr`). A Lane has no state, so its `make cluster-up` would
+  (`flux-conductr`). A worktree has no state, so its `make cluster-up` would
   build a second cluster under the same name.
 - **Per machine.** Other copies run on the same machine, in other accounts
   too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
@@ -252,12 +260,12 @@ This repo's specifics:
   cluster on them). Port-forwards and `run-registry` take a free or kept port
   the same way (`tools/host-port`); `tools/validate.sh` works in a fresh temp
   directory.
-- **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make validate`, `make test-unit` and `make -C tf generate-docs`. Never from a Lane, unless a human says so:
+- **What a worktree runs:** the static checks, `make fmt`, `make lint`,
+  `make validate`, `make test-unit` and `make -C tf generate-docs`. Never from a worktree, unless a human says so:
   `make cluster-up`, `cluster-down`, `make test`, `gitea-push`,
   `cloud-provider-kind`, `gh-add-deploy-key`,
   anything else under `make -C tf`, and the targets that act on the Main
   checkout's running cluster (`image-summary`, `all-loadbalancer-services`).
 - **Files.** Nothing is copied from the Main checkout: `keys/` private keys,
   the tofu state and `tf/terraform.tfvars` stay there on purpose, so there is
-  no `.worktreeinclude`, `lane-setup` or `lane-teardown`.
+  no `.worktreeinclude` or setup script.
