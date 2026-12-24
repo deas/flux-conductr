@@ -42,21 +42,29 @@ _Avoid_: prerequisite, credentials (when you mean the whole set)
 ### Git
 
 **Git Server**:
-The remote the cluster's Flux reads its config from and image automation
-pushes to: the in-cluster Gitea by default, GitHub or another URL when chosen
-at cluster creation.
+The remote the cluster's Flux reads its config from: the in-cluster Gitea by
+default, GitHub or another URL when chosen at cluster creation. Unreleased
+work reaches the cluster only through Gitea, which receives the checked-out
+branch as `main`. Image automation runs, and pushes, only when Gitea is the
+Git Server.
 _Avoid_: origin, upstream (when you mean the one Flux reads)
 
 **Tracked Branch**:
-The branch on the Git Server the cluster reads and image automation writes:
-`wip`. Its automation commits may be ahead of a human's copy and are safe to
+The branch on the Git Server the cluster reads: `main`. Git names it, and it
+does not change with the branch a human works on. On Gitea, image
+automation's commits may be ahead of a human's copy and are safe to
 overwrite.
-_Avoid_: gitops branch, sync branch
+_Avoid_: gitops branch, sync branch, working branch
+
+**Release**:
+`git push origin main`, after the Baseline passed on the cluster. It is an
+ordinary fast-forward: `main` is the only long-lived branch.
+_Avoid_: squash, release tag (that is a promotion tag)
 
 **Main checkout**:
 The human's clone of the repo; the only copy that owns the running cluster
-and its state (tofu state, `tf/terraform.tfvars`, private keys). A Lane is
-an agent's worktree beside it.
+and its state (tofu state, `tf/terraform.tfvars`, private keys). An agent's
+worktree beside it owns none of that.
 _Avoid_: primary repo, main worktree
 
 ### Promotion
@@ -64,6 +72,13 @@ _Avoid_: primary repo, main worktree
 **Stage**:
 A promotion step an app moves through (`test` → `prod`), a namespace on the
 cluster (`podinfo-test`, `podinfo-prod`); never an env. test runs every
-commit of the Tracked Branch, prod the newest release tag, which
-`tools/promote` sets (no Kargo here).
+commit of the Tracked Branch, prod the commit of the newest promotion tag.
+This differs from `argocd-conductr`, where a whole cluster holds a Stage and
+a Gate branch plays the promotion tag's part.
 _Avoid_: environment (when you mean a Stage)
+
+**Promotion**:
+Moving an app's prod Stage to a commit of the Tracked Branch that its test
+Stage ran Ready, or that was promoted before (the rollback), by putting a
+promotion tag on it. A human starts it; there is no Kargo here.
+_Avoid_: release (a Release is the push of `main`), deploy

@@ -33,8 +33,16 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       it a Shared Component.
 - [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
-      is not Ready (the Baseline does not check image automation). A deploy key Secret, or
-      automation off for GitHub?
+      is not Ready (the Baseline does not check image automation). Decided
+      2026-12-24 ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)):
+      automation runs only on Gitea
+      ([promotion-gitops 10](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md)).
+- [ ] The podinfo promotion provider is Gitea-only too (a `GiteaTag` naming
+      the in-cluster Gitea). Nothing shows it breaks the Baseline with
+      `GIT_SERVER=github`; check when a cluster reads GitHub.
+- [ ] A second cluster that reads a Gate branch (`stage/cluster-prod`),
+      the sibling's promotion model the Flux way: considered in ADR 0004
+      and left for a Plan of its own.
 - [x] Every `make -C tf apply` upgraded the Flux Operator release in place
       (Flux records it as `0.65.0+<digest>`, OpenTofu pins `0.65.0`):
       `tf/main.tf` now ignores the version after bootstrap; Flux upgrades it.
@@ -81,8 +89,16 @@ status and decisions.
   [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
   (its nightly cold rebuild: revisit after its two-week trial)
 
+- waiting on promotion-gitops
+  [11](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md):
+  the go-ahead for its cold rebuild; then `git push origin main`, delete
+  `wip` (once argocd-conductr's `shared-pins` reads `main`), delete
+  `origin/update-flux`, tag `origin/local` as `archive/local` and delete it
+
 Ready for an agent: promotion-gitops
-[06 stage propagation with OCI artifacts](./plans/promotion-gitops/issues/06-stage-propagation-oci.md)
-(05, with tags, is done; 06 ends by comparing the two for the ADR);
+[09 promotion tags](./plans/promotion-gitops/issues/09-promotion-tags.md),
+[10 image automation only on Gitea](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md),
+then [11 `main` is the only long-lived branch](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md)
+(ADR 0004; 06, OCI artifacts, is `wontfix`);
 trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
 In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).

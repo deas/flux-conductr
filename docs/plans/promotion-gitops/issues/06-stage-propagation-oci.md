@@ -1,6 +1,6 @@
 # 06 — Stage propagation with OCI artifacts (rendered Freight)
 
-Status: ready-for-agent
+Status: wontfix — tags stay; the sibling retired rendered output (ADR 0004)
 Blocked by: none (05 done)
 Type: Trial
 
@@ -25,3 +25,4 @@ run-registry`). Promotion is `flux tag artifact …:<digest> --tag prod`; prod's
 
 2026-12-21 — Filed with 05, open for a human to triage.
 2026-12-22 — Decision: ready-for-agent once 05 is done; its comparison with 05 decides which approach stays.
+2026-12-24 — Closed by the human as `wontfix`, in the session that led to [ADR 0004](../../../adr/0004-main-only-branch-per-app-stages.md): the premise was "closest to the sibling's Rendered Configs", which argocd-conductr retired in its ADR 0002 (nothing is rendered or copied; a promotion moves a pointer to a commit of `main`). A promotion tag already is such a pointer, and this would run a second promotion pipeline beside the first, with a registry and a push per change. What would bring it back: a cluster that can reach a registry but not the Git Server.
