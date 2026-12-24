@@ -1,6 +1,6 @@
 # 11 — `main` is the only long-lived branch
 
-Status: claimed @claude
+Status: done — the human's four steps below remain
 Blocked by: 09, 10
 
 Main checkout only from the merge commit on: it moves the cluster from
@@ -37,7 +37,7 @@ did the same there.
       and `wip`, and `wip`'s tree: `git diff wip main` is empty, `git push
       origin main` is a fast-forward, and the commits the Tickets cite
       resolve from `main`.
-- [ ] Proven by a cold rebuild from `main` (the human's go-ahead first):
+- [x] Proven by a cold rebuild from `main` (the human's go-ahead first):
       `make cluster-down`, `make cluster-up`, `make test` passes;
       `ImageUpdateAutomation/podinfo` is Ready (Ticket 10); one Promotion
       and one rollback of podinfo work (Ticket 09).
@@ -82,3 +82,15 @@ shared-pins` passing against this repo's `origin/main` (`2c797f5`). Its
 `main` is not pushed yet, so GitHub CI there still reads `wip`: keep
 `origin/wip` until that push. The same push makes this repo's `blob/main/`
 links to the sibling resolve.
+
+2026-12-24 — Cold rebuild from `main` (`f9782a9`) on the human's go-ahead:
+`make cluster-down`, `make cluster-up` (pushed `main` as `main` to Gitea),
+`make test` passed. The `FluxInstance` syncs `refs/heads/main`, every
+Kustomization at `refs/heads/main@sha1:77f5f54…` (Gitea's copy).
+`ImageUpdateAutomation/podinfo` Ready, "repository up-to-date". Promotion
+and rollback with Ticket 09's names: `tools/promote podinfo 1.0.0` tagged
+`77f5f54` and `podinfo-prod` went Ready at `v1.0.0+podinfo`; after a second
+`make gitea-push`, `1.1.0` on `eda0c98` the same; then the rollback
+`tools/promote podinfo 1.1.1 77f5f54` and prod was Ready at
+`v1.1.1+podinfo@sha1:77f5f54…`. `make test` passed again after it. `main`'s
+merge commit is `b624a5b`; two docs commits of this Ticket follow it.

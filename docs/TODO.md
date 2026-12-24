@@ -92,7 +92,7 @@ status and decisions.
 
 - waiting on promotion-gitops
   [11](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md):
-  the go-ahead for its cold rebuild; then `git push origin main`, delete
+  `git push origin main` (the cold rebuild passed), delete
   `wip` (only after argocd-conductr's `main`, with `siblingRef: main`,
   is pushed to GitHub; its Ticket tooling-dx 14), delete
   `origin/update-flux`, tag `origin/local` as `archive/local` and delete it
