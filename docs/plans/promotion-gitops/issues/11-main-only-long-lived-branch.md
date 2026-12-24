@@ -44,7 +44,7 @@ did the same there.
 
 For the human, after that:
 
-- [ ] `git push origin main`; CI is green on it.
+- [x] `git push origin main`; CI is green on it.
 - [ ] `wip` deleted locally and on `origin`, once argocd-conductr's
       `shared-pins` reads this repo's `main` (`siblingRef` in its
       `test/shared-components.yaml`; its agent was asked on 2026-12-24)
@@ -104,3 +104,10 @@ podinfo 1.2.0 8543941` (that commit's parent, on Gitea, never promoted, and
 test past it), full and short, refused with exit 1; no tag, prod stayed at
 `v1.1.1+podinfo`. Then `make gitea-push` from `main` again, the branch
 deleted, and `make test` passed at `dffee54`.
+
+2026-12-24 — The human pushed: GitHub's `main` is `2c4c1a1`, and the Pull
+Request workflow passed on it
+([run](https://github.com/deas/flux-conductr/actions/runs/51535377640)).
+The `test` workflow (`tools/validate.sh`) did not run: it is disabled on
+GitHub ("disabled_manually"); `make validate` passed locally on `2c4c1a1`.
+`origin/wip` stays until argocd-conductr's `main` is pushed.
