@@ -1,6 +1,6 @@
 # 11 — `main` is the only long-lived branch
 
-Status: done — the human's four steps below remain
+Status: done
 Blocked by: 09, 10
 
 Main checkout only from the merge commit on: it moves the cluster from
@@ -45,13 +45,13 @@ did the same there.
 For the human, after that:
 
 - [x] `git push origin main`; CI is green on it.
-- [ ] `wip` deleted locally and on `origin`, once argocd-conductr's
+- [x] `wip` deleted locally and on `origin`, once argocd-conductr's
       `shared-pins` reads this repo's `main` (`siblingRef` in its
       `test/shared-components.yaml`; its agent was asked on 2026-12-24)
       and argocd-conductr's `main` carrying that is pushed to GitHub.
-- [ ] `origin/update-flux` deleted: one commit of the retired nightly
+- [x] `origin/update-flux` deleted: one commit of the retired nightly
       workflow (ADR 0002).
-- [ ] `origin/local` tagged `archive/local`, the tag pushed, then the
+- [x] `origin/local` tagged `archive/local`, the tag pushed, then the
       branch deleted: 59 commits from 2022 that `main` does not hold.
 
 ## Comments
@@ -111,3 +111,9 @@ Request workflow passed on it
 The `test` workflow (`tools/validate.sh`) did not run: it is disabled on
 GitHub ("disabled_manually"); `make validate` passed locally on `2c4c1a1`.
 `origin/wip` stays until argocd-conductr's `main` is pushed.
+
+2026-12-24 — The human pushed argocd-conductr's `main` (`a7364a5`, its
+`siblingRef: main`), then removed the old branches. GitHub now holds one
+branch, `main` (`312b30b`), and the annotated tag `archive/local` on
+`93ce9df`, `origin/local`'s last commit. `wip`, `update-flux` and `local`
+are deleted there, and `wip` locally (it was contained in `main`).

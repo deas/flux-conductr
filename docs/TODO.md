@@ -90,12 +90,6 @@ status and decisions.
   [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
   (its nightly cold rebuild: revisit after its two-week trial)
 
-- waiting on promotion-gitops
-  [11](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md):
-  (`main` is pushed) delete
-  `wip` (only after argocd-conductr's `main`, with `siblingRef: main`,
-  is pushed to GitHub; its Ticket tooling-dx 14), delete
-  `origin/update-flux`, tag `origin/local` as `archive/local` and delete it
 
 Ready for an agent: trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
 In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
