@@ -18,6 +18,10 @@ bootstrap.
   `argocd-conductr` and `ka0s` share): `infrastructure.yaml` and `apps.yaml`
   hold one Flux `Kustomization` per component or app; `kustomization.yaml`
   patches in what they share (source, prune, SOPS, `postBuild`).
+  `image-automation.yaml` (`apps-flux-system`) is not listed there as
+  committed: `tools/gitops-push` lists it in the in-cluster Gitea's copy
+  (`make enable-image-automation`), so image automation runs only with
+  Gitea as the Git Server (ADR 0004). Never commit it listed.
   - `envs/local/flux-system/` holds Flux itself (ADR 0002): the Flux
     Operator's `HelmRelease`, the `FluxInstance` (Flux's exact version, its
     components, the sync URL and Tracked Branch), the Git Server's
@@ -70,7 +74,7 @@ one Kustomization per component, ordered by `dependsOn`: `infra-sources` →
 `infra-gitea`, `infra-observability`,
 `infra-envoy-gateway`, `infra-flagger` → `infra-cilium`, `infra-metrics-server`,
 `infra-monitoring` and `infra-kyverno` (after observability), `infra-gateway`
-(after Envoy Gateway) → `apps-acme` → `apps-flux-system`; the Kyverno Trial adds
+(after Envoy Gateway) → `apps-acme` → `apps-flux-system` (in Gitea's copy only); the Kyverno Trial adds
 `infra-kyverno-policies` → `apps-tenant-demo`; the stages Trial adds
 `apps-podinfo-test` and `apps-podinfo-promotion`, which generates
 `podinfo-prod`; the Tetragon Trial adds `infra-tetragon` (after

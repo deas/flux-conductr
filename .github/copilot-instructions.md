@@ -25,7 +25,8 @@ substitution is on: write `${var:=default}`, and protect literal `${...}` with
 - `apps/infra/<component>/` — platform components; one is on when
   `envs/local/infrastructure.yaml` has a Kustomization for it.
 - `apps/apps/<app>/` — the sample app podinfo with its Flagger canary, image
-  automation.
+  automation (deployed only in the in-cluster Gitea's copy, by
+  `tools/gitops-push`).
 - `modules/` — Terraform modules for tofu-controller (off).
 - `test/` — the Baseline check (Go): `make test` live, `make test-unit` offline.
 - `docs/plans/<slug>/` — Plans and Tickets (`docs/agents/issue-tracker.md`).

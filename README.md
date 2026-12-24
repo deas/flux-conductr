@@ -150,7 +150,7 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 2. `infra-sources` (`apps/infra/sources`)
 3. `infra-gitea`, `infra-observability`, `infra-envoy-gateway`, `infra-flagger`
 4. `infra-cilium`, `infra-metrics-server`, `infra-monitoring`, `infra-kyverno` and `infra-tetragon` (after observability), `infra-gateway` (after Envoy Gateway)
-5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system`; `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`; `apps-podinfo-tetragon-test` (after test and Tetragon), and `podinfo-prod-tetragon` with prod
+5. `infra-kyverno-policies` (after Kyverno); `apps-acme` (after Flagger, observability and the Gateway), then `apps-flux-system` (image automation, with Gitea as the Git Server only); `apps-tenant-demo` (after the policies); `apps-podinfo-test` and `apps-podinfo-promotion`; `apps-podinfo-tetragon-test` (after test and Tetragon), and `podinfo-prod-tetragon` with prod
 
 `dependsOn` sets the order (`envs/local/infrastructure.yaml`, `envs/local/apps.yaml`), so a broken component holds back only itself and what depends on it. All of them decrypt SOPS secrets using the `sops-gpg` secret and substitute `${env}` via `postBuild` (`envs/local/kustomization.yaml`).
 
@@ -178,7 +178,7 @@ make cluster-down    # tear the cluster back down, and forget its kube context
 
 `cluster-up` reads [`tf/sample.tfvars`](./tf/sample.tfvars), which works as is: no keys, no cloud account. Local settings (registry mirrors, mounts, ...) go into the optional, gitignored `tf/terraform.tfvars`. If you want to see what a target will do before running it, dry-run it first: `make -n cluster-up`.
 
-**The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed, and the push rewrites the repo URLs on Gitea's copy only (`tools/gitops-push`). Image automation commits to that copy too; the next `make gitea-push` overwrites them, and automation writes them again. `make cluster-up GIT_SERVER=github` syncs this public repo from GitHub instead, and `GIT_SERVER=<url>` any other.
+**The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed. Gitea's copy differs from your checkout in two ways, both made by the push (`tools/gitops-push`): the repo URLs are rewritten to Gitea's, and image automation is turned on (`make enable-image-automation`). Image automation runs only there ([ADR 0004](./docs/adr/0004-main-only-branch-per-app-stages.md)): it commits to that copy, the next `make gitea-push` overwrites its commits, and it writes them again. As committed, and so on GitHub, it is not deployed. `make cluster-up GIT_SERVER=github` syncs this public repo from GitHub instead, and `GIT_SERVER=<url>` any other.
 
 The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml) (currently `wip`; change it with `make set-gitops-rev`). `main` gets `wip` as one squashed commit: `make squash-to-main` makes it locally with the branch switched to `main`, and pushing it is up to you; `make test-unit` fails when the branch settings name different branches. Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
 
@@ -231,7 +231,7 @@ in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 ## Known Issues
 
 - `make test` fails while the host disk is nearly full: the kind node sees the host's filesystem, and kube-prometheus-stack's `NodeFilesystemSpaceFillingUp` fires below about 15% free when the disk is filling. Free space, and it resolves.
-- With `GIT_SERVER=github`, image automation has no write access (OpenTofu creates Gitea's credentials only), so `ImageUpdateAutomation/podinfo` is not Ready: new podinfo tags are not committed.
+- With `GIT_SERVER=github` (or another repo URL) there is no image automation: new podinfo tags are not committed. Only a human moves the branch a cluster reads there.
 - Cilium and Tetragon need a Linux kernel with BTF. Checked on one Linux host (Arch, kernel 7.3) only; Docker Desktop on macOS is untested. A Trial that does not come up keeps `make test` from passing, like any other component.
 - knative challenging (Some bits need `kustomize.toolkit.fluxcd.io/substitute: disabled` in our context, other things need tweaks to upstream yaml to play with GitOps "... configured")
 

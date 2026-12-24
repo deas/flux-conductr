@@ -31,7 +31,7 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt                      # tofu fmt --check
 make lint                     # go vet + tflint
-make validate                 # yq, kustomize build, kubeconform, the Kyverno Deny policies
+make validate                 # yq, kustomize build, kubeconform, image automation off, the Kyverno Deny policies
 make test-unit                # unit tests, incl. the Tracked Branch and the docs' make targets
 make -C tf generate-docs      # after changing tf/variables.tf
 ```
@@ -107,8 +107,12 @@ test` passes. Gitea shows Flux's sync result as a commit status on each
 commit.
 
 `gitea-push` pushes the current branch as the Tracked Branch through a
-temporary clone that rewrites the repo URLs to Gitea's (`tools/gitops-push`);
-your checkout and GitHub keep the GitHub URL. The rewrite gives every push
+temporary clone (`tools/gitops-push`) that rewrites the repo URLs to Gitea's
+and turns image automation on (`make enable-image-automation`); your
+checkout and GitHub keep the GitHub URL and deploy no image automation
+([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)). So Gitea's copy
+differs from the checkout by more than its URLs. `make validate` checks
+both: off as committed, on in Gitea's copy. The extra commit gives every push
 new commit hashes, so Flux sees a new revision even when nothing changed.
 The push hook makes Flux sync at once. On a cluster that reads GitHub, `git
 push origin wip` instead: Flux polls every minute. Another Git Server:

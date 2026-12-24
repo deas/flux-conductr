@@ -3,6 +3,7 @@ kind: Kustomization
 # The local cluster: Flux itself, then one Flux Kustomization per component
 # (infrastructure.yaml) and per app (apps.yaml). A component is on when its
 # Kustomization is listed there; its order is its dependsOn.
+# image-automation.yaml is listed in the in-cluster Gitea's copy only.
 resources:
   - flux-system
   - infrastructure.yaml

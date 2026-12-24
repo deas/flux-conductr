@@ -105,6 +105,10 @@ set-gitops-repo: ## Set gitops repo to NEW_URL (every file naming the current on
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
 	old_url=$$(yq '.spec.sync.url' $(FLUX_INSTANCE)); grep -rlF --include='*.yaml' "$${old_url}" envs apps | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
+.PHONY: enable-image-automation
+enable-image-automation: ## Deploy image automation (envs/local); tools/gitops-push does it in the in-cluster Gitea's copy, never commit it
+	yq -i '.resources |= (. + ["image-automation.yaml"] | unique)' envs/local/kustomization.yaml
+
 ##@ Keys & secrets
 
 .PHONY: gen-keys
