@@ -31,12 +31,13 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 - [ ] The blackbox exporter (chart 12.1.1) runs here, not in
       `argocd-conductr`, which only has values for it: a Ticket there makes
       it a Shared Component.
-- [ ] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
+- [x] With `GIT_SERVER=github`, image automation has no write access (OpenTofu
       creates `gitea-auth` for Gitea only), so `ImageUpdateAutomation/podinfo`
       is not Ready (the Baseline does not check image automation). Decided
       2026-12-24 ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)):
       automation runs only on Gitea
-      ([promotion-gitops 10](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md)).
+      ([promotion-gitops 10](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md),
+      built; on the cluster with Ticket 11's rebuild).
 - [ ] The podinfo promotion provider is Gitea-only too (a `GiteaTag` naming
       the in-cluster Gitea). Nothing shows it breaks the Baseline with
       `GIT_SERVER=github`; check when a cluster reads GitHub.
@@ -96,9 +97,7 @@ status and decisions.
   `origin/update-flux`, tag `origin/local` as `archive/local` and delete it
 
 Ready for an agent: promotion-gitops
-[09 promotion tags](./plans/promotion-gitops/issues/09-promotion-tags.md),
-[10 image automation only on Gitea](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md),
-then [11 `main` is the only long-lived branch](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md)
-(ADR 0004; 06, OCI artifacts, is `wontfix`);
+[11 `main` is the only long-lived branch](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md)
+(ADR 0004; 09 and 10 are done, 06, OCI artifacts, is `wontfix`);
 trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
 In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
