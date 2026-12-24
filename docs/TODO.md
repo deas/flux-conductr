@@ -67,7 +67,7 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       back, is [ADR 0003](./adr/0003-no-service-mesh.md).
 - [x] Tracing is shared with `argocd-conductr`: it decided Tempo and the
       upstream OpenTelemetry Collector, no Aspire dashboard (its
-      [observability 04](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/04-tracing-otel.md),
+      [observability 04](https://github.com/deas/argocd-conductr/blob/main/docs/plans/observability/issues/04-tracing-otel.md),
       2026-12-22); [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md)
       ports it at its versions once it pins them.
 

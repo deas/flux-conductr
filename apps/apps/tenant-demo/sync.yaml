@@ -8,7 +8,7 @@ spec:
   interval: 5m
   url: https://github.com/deas/flux-conductr.git
   ref:
-    branch: wip
+    branch: main
   ignore: |
     /*
     !/apps/tenants/demo/

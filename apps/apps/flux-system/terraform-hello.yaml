@@ -46,7 +46,7 @@ spec:
   #    timeout: 5s
   vars:
   - name: env
-    value: wip
+    value: main
   #varsFrom:
   #- kind: ConfigMap
   #  name: cluster-config

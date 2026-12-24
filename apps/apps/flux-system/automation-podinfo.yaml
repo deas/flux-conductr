@@ -31,7 +31,7 @@ spec:
   interval: 5m
   url: https://github.com/deas/flux-conductr.git
   ref:
-    branch: wip
+    branch: main
   secretRef:
     name: gitea-auth
 ---
@@ -47,14 +47,14 @@ spec:
   git:
     checkout:
       ref:
-        branch: wip
+        branch: main
     commit:
       author:
         email: fluxcdbot@localhost
         name: fluxcdbot
       messageTemplate: "image automation: {{range .Changed.Changes}}{{.OldValue}} -> {{.NewValue}} {{end}}"
     push:
-      branch: wip
+      branch: main
   update:
     path: ./apps/apps/acme
     strategy: Setters

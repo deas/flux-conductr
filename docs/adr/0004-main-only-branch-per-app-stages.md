@@ -1,6 +1,6 @@
 # `main` is the only long-lived branch; Stages stay per app, promoted by a tag
 
-Status: accepted (2026-12-24); not built yet.
+Status: accepted (2026-12-24); built by promotion-gitops 11.
 
 This repo adopts decisions 1 and 2 of argocd-conductr's
 [ADR 0002](https://github.com/deas/argocd-conductr/blob/main/docs/adr/0002-one-branch-one-pipeline.md):

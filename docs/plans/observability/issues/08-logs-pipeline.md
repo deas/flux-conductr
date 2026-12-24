@@ -10,7 +10,7 @@ and Promtail, which Grafana deprecated for Alloy. It also takes over 04:
 Kubernetes events as logs.
 
 The sibling has the same open Ticket,
-[observability 06 "Logs pipeline"](https://github.com/deas/argocd-conductr/blob/wip/docs/plans/observability/issues/06-logs-pipeline.md)
+[observability 06 "Logs pipeline"](https://github.com/deas/argocd-conductr/blob/main/docs/plans/observability/issues/06-logs-pipeline.md)
 (`ready-for-human`), with working Loki chart 7.7.0 values (single binary,
 filesystem storage, no MinIO) in `apps/infra/loki`. Move together: Loki and
 the shipper would be Shared Components at the same versions.

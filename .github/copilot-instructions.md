@@ -13,7 +13,7 @@ Reconciliation: `flux-system` (created by the `FluxInstance` in
 `envs/local/flux-system/flux-instance.yaml`) creates one Kustomization per
 component (`envs/local/infrastructure.yaml`, `infra-*`) and app
 (`envs/local/apps.yaml`, `apps-*`), ordered by `dependsOn`. Flux syncs a branch
-directly (currently `wip`; update with `make set-gitops-rev`). `postBuild`
+directly: `main`, the only long-lived branch (`docs/adr/0004-*.md`). `postBuild`
 substitution is on: write `${var:=default}`, and protect literal `${...}` with
 `kustomize.toolkit.fluxcd.io/substitute: disabled`.
 
@@ -38,9 +38,11 @@ substitution is on: write `${var:=default}`, and protect literal `${...}` with
 
 Bootstrap a full `kind` environment from scratch with `make cluster-up`; it
 wraps the OpenTofu module in `tf/`; Flux syncs the in-cluster Gitea, which
-`make gitea-push` updates with the current branch's commits. `make
-cluster-urls` prints the UIs behind the Gateway. In a Lane (an agent's own
-worktree, see `AGENTS.md`) run only the static checks below — never the
+`make gitea-push` updates with the current branch's commits, pushed as `main`
+(`GIT_SERVER=github` deploys GitHub's `main`, the Release, not the
+checkout). The Release is `git push origin main` after `make test`. `make
+cluster-urls` prints the UIs behind the Gateway. In a worktree (an agent's
+own, see `AGENTS.md`) run only the static checks below — never the
 cluster, `tf` (except `make -C tf generate-docs`), `gitea-push` or `gh-*`
 targets. Run `make` for the full list.
 CI (`pr.yml`) runs `make fmt`, `make lint`, `make test-unit`; the test workflow runs

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Push the current branch to another Git Server, as the Tracked Branch Flux
-# syncs (named in envs/local/flux-system/flux-instance.yaml, e.g. wip),
-# with the repo URLs rewritten to REPO_URL (the URL Flux reads). When that
-# is the in-cluster Gitea, image automation is turned on as well: it runs
+# syncs (main, named in envs/local/flux-system/flux-instance.yaml; ADR 0004),
+# with the repo URLs rewritten to REPO_URL (the URL Flux reads): unreleased
+# work reaches a cluster only this way. When that is the in-cluster Gitea, image automation is turned on as well: it runs
 # nowhere else (ADR 0004). Both are committed in a temporary clone and force
 # pushed, so they exist only on that server: the checkout and GitHub keep
 # their URLs and deploy no image automation. Only committed work is pushed.
