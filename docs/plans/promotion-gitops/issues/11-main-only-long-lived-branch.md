@@ -47,7 +47,8 @@ For the human, after that:
 - [ ] `git push origin main`; CI is green on it.
 - [ ] `wip` deleted locally and on `origin`, once argocd-conductr's
       `shared-pins` reads this repo's `main` (`siblingRef` in its
-      `test/shared-components.yaml`; its agent was asked on 2026-12-24).
+      `test/shared-components.yaml`; its agent was asked on 2026-12-24)
+      and argocd-conductr's `main` carrying that is pushed to GitHub.
 - [ ] `origin/update-flux` deleted: one commit of the retired nightly
       workflow (ADR 0002).
 - [ ] `origin/local` tagged `archive/local`, the tag pushed, then the
@@ -74,3 +75,10 @@ in the `FluxInstance` the guard failed, naming the file and line. `main` is
 then one merge commit (`git commit-tree` of `wip`'s tree, parents the old
 `main` and `wip`), not pushed. Next: the cold rebuild from `main`, on the
 human's go-ahead.
+
+2026-12-24 — argocd-conductr's agent reports `siblingRef: main` committed
+there (its tooling-dx 14, `1e3095e` on its local `main`), and `make
+shared-pins` passing against this repo's `origin/main` (`2c797f5`). Its
+`main` is not pushed yet, so GitHub CI there still reads `wip`: keep
+`origin/wip` until that push. The same push makes this repo's `blob/main/`
+links to the sibling resolve.

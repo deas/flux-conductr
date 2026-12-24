@@ -93,11 +93,9 @@ status and decisions.
 - waiting on promotion-gitops
   [11](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md):
   the go-ahead for its cold rebuild; then `git push origin main`, delete
-  `wip` (once argocd-conductr's `shared-pins` reads `main`), delete
+  `wip` (only after argocd-conductr's `main`, with `siblingRef: main`,
+  is pushed to GitHub; its Ticket tooling-dx 14), delete
   `origin/update-flux`, tag `origin/local` as `archive/local` and delete it
 
-Ready for an agent: promotion-gitops
-[11 `main` is the only long-lived branch](./plans/promotion-gitops/issues/11-main-only-long-lived-branch.md)
-(ADR 0004; 09 and 10 are done, 06, OCI artifacts, is `wontfix`);
-trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
+Ready for an agent: trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
 In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).
