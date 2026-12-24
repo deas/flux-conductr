@@ -1,6 +1,6 @@
 # 10 — Image automation only when Gitea is the Git Server
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **Why:** [ADR 0004](../../../adr/0004-main-only-branch-per-app-stages.md).
