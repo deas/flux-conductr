@@ -68,12 +68,47 @@ Speed and security come first; stability follows from them.
    throwaway API server, and refuses a commit that would not sync. Then it
    pushes; Gitea's push hook makes Flux
    sync within seconds, and Flux posts the result back as a commit status.
+
+   <details open>
+   <summary>Recording: a change on the cluster 6 seconds after the push</summary>
+
+   podinfo's message: edit, commit, `make gitea-push`, `make test`. Played at
+   3×: 2½ minutes in real time, most of it the Sync Rehearsal and `make test`.
+   The output of `make gitea-push` is cut to its progress lines.
+
+   ![The Change loop: edit, commit, push, the cluster follows, the Baseline holds](./assets/change-loop.gif)
+
+   </details>
+
+   <details>
+   <summary>Recording: a commit that would not sync never leaves the checkout</summary>
+
+   `replicas: "2"`, a quoted number: kustomize accepts it, the Sync Rehearsal
+   does not, and names the Flux object, the manifest and the field. Played in
+   real time, 56 seconds. The output of `make gitea-push` is cut to its
+   progress lines and the report.
+
+   ![A refused push: the Sync Rehearsal names the bad field, the cluster is untouched](./assets/refused-push.gif)
+
+   </details>
+
 3. **Check.** `make test` checks the **Baseline**: every Flux object Ready,
    and no alert firing except `Watchdog`.
 4. **Promote** (a Trial). `tools/promote` tags what podinfo's test stage
    runs; prod follows the newest promotion tag.
    [The path to production](./docs/path-to-production.md) explains what prod
    stands in for, and what isn't there yet.
+
+   <details>
+   <summary>Recording: podinfo promoted to prod, and rolled back (a Trial)</summary>
+
+   A new commit reaches test, `tools/promote` tags it and prod follows; tagging
+   the commit before brings prod back. Played at 3×: 2¼ minutes in real time,
+   on a cluster that was already up.
+
+   ![A promotion from podinfo's test stage to prod, and its rollback](./assets/promotion.gif)
+
+   </details>
 
 CI runs the static checks on GitHub (formatting, lint, manifest validation,
 unit tests, the Sync Rehearsal); the loops are in [`docs/workflow.md`](./docs/workflow.md).

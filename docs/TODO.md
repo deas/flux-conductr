@@ -86,7 +86,7 @@ status and decisions.
 - `ready-for-human`, waiting on argocd-conductr: observability
   [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (its 04),
   [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
-- `ready-for-human`, built, to prove with a push to a running cluster and in CI: ci-testing
+- `ready-for-human`, proven on the cluster, CI remains (its `test` workflow is disabled on GitHub): ci-testing
   [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
   (its nightly cold rebuild: revisit after its two-week trial)
 

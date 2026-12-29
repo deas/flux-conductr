@@ -1,6 +1,6 @@
 # 04 — Sync Rehearsal: apply the renders to a throwaway API server
 
-Status: ready-for-human — built; the push to a running cluster and CI remain
+Status: ready-for-human — built and proven on the cluster; CI remains
 Blocked by: none
 Type: AFK
 
@@ -32,7 +32,7 @@ at the same envtest version.
       overrides it, loudly.
 - [x] kubeconform is gone; the test workflow runs the Rehearsal.
 - [ ] CI passes on the change.
-- [ ] Proven on a cluster: a breaking commit is refused, the next good one is
+- [x] Proven on a cluster: a breaking commit is refused, the next good one is
       pushed and reaches the Baseline.
 
 ## Comments
@@ -52,3 +52,9 @@ sibling's 40. Differences: an object without a namespace is refused, as Flux
 does; `make cluster-up` rehearses before it creates the cluster, since the
 push happens inside the tofu apply. kubeconform's check of off parts'
 schemas goes with it; `make validate` still builds them.
+
+2026-12-29 — Proven on the cluster: a commit with `.spec.replica` on podinfo
+was refused with Gitea's `main` at `b87edea` before and after; `be24136` was
+pushed, every Kustomization went Ready at it and `make test` passed. CI will
+not run the Rehearsal by itself: promotion-gitops 11 notes that the `test`
+workflow is disabled on GitHub.
