@@ -82,11 +82,11 @@ Speed and security come first; stability follows from them.
    sync within seconds, and Flux posts the result back as a commit status.
 
    <details open>
-   <summary>Recording: a change on the cluster 6 seconds after the push</summary>
+   <summary>Recording: a change on the cluster 7 seconds after the push</summary>
 
    podinfo's message: edit, commit, `make gitea-push`, `make test`. Played at
-   3×: 2½ minutes in real time, most of it the Sync Rehearsal and `make test`.
-   The output of `make gitea-push` is cut to its progress lines.
+   2×: just under 2 minutes in real time, most of it the Sync Rehearsal and
+   `make test`. The output of `make gitea-push` is cut to its progress lines.
 
    ![The Change loop: edit, commit, push, the cluster follows, the Baseline holds](./assets/change-loop.gif)
 
