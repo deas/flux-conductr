@@ -40,7 +40,8 @@ Bootstrap a full `kind` environment from scratch with `make cluster-up`; it
 wraps the OpenTofu module in `tf/`; Flux syncs the in-cluster Gitea, which
 `make gitea-push` updates with the current branch's commits, pushed as `main`
 (`GIT_SERVER=github` deploys GitHub's `main`, the Release, not the
-checkout). The Release is `git push origin main` after `make test`. `make
+checkout). The Release, `git push origin main` after `make test`, is the
+operator's: an agent hands back a pushed `feature-*` branch. `make
 cluster-urls` prints the UIs behind the Gateway. In a worktree (an agent's
 own, see `AGENTS.md`) run only the static checks below — never the
 cluster, `tf` (except `make -C tf generate-docs`), `gitea-push` or `gh-*`

@@ -12,6 +12,24 @@ State is changed **declaratively**: edit manifests, commit, and let Flux
 reconcile. Do not `kubectl apply` to mutate cluster state except during initial
 bootstrap.
 
+## Guiding principles
+
+Speed and security come first; stability follows from them. **Build for
+change** is how we get all three.
+
+- **Speed** (agility): short cycles from localhost to production. Prefer small,
+  reversible changes over long preparation.
+- **Security**: never traded for speed. If the two conflict, find a faster
+  secure way or ask a human maintainer.
+- **Stability**: comes from small changes and fast recovery, not from slowing
+  down. Accept a recoverable outage; never accept data loss.
+- **Build for change**: the next change should be cheap and safe. Keep parts
+  small, simple and replaceable, and carry old systems forward in steps rather
+  than rewriting them. Don't build for imagined futures: simple code is easier
+  to change than flexible code.
+
+The other goals, in [`README.md`](./README.md#goals), are weighed after these.
+
 ## Repository layout
 
 - `envs/local/` — the Flux entrypoint for the only cluster (the layout
@@ -151,7 +169,7 @@ is done); `make` lists every target.
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
 | Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
 | Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
-| Release | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
+| Release (operator only) | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
 | Tear down | `make cluster-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -246,11 +264,18 @@ This repo's specifics:
 - **Base `main`.** Worktrees are cut from `main`, the only long-lived branch
   (ADR 0004), and count as merged once in `main`. They carry its Tracked
   Branch settings unchanged.
+- **Hand-back.** An agent's work ends as a pushed `feature-*` branch; the
+  operator opens the pull request against `main` and merges it. An agent never
+  pushes `main` or a tag to GitHub, never force-pushes a branch it did not
+  create, and never merges. The Release, `git push origin main`, is the
+  operator's.
 - **Single-runtime.** The cluster belongs to the Main checkout. Its
   OpenTofu state (`tf/terraform.tfstate`) and the local `tf/terraform.tfvars`
   are gitignored and stay there, and the kind cluster name is fixed
   (`flux-conductr`). A worktree has no state, so its `make cluster-up` would
   build a second cluster under the same name.
+- **Docker.** The cluster needs a rootful Docker daemon. With a rootless one,
+  only the Static checks loop runs.
 - **Per machine.** Other copies run on the same machine, in other accounts
   too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
   the NodePort services on host ports picked once per checkout and workspace

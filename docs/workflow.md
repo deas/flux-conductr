@@ -57,7 +57,7 @@ The unit tests include two guards:
 Gitea, `FluxInstance` — that then manages itself from git.
 **Acts on:** a new kind cluster `flux-conductr`, and its in-cluster Gitea.
 **Main checkout only:** yes.
-**Needs:** the tools and Docker. No key, no cloud account.
+**Needs:** the tools and a rootful Docker daemon. No key, no cloud account.
 
 ```sh
 make cluster-up    # reads GIT_SERVER: gitea (default), github or a repo URL
@@ -150,7 +150,8 @@ until the first promotion; a rebuild starts over.
 **Purpose:** publish what the cluster has proven: GitHub's `main` is the
 Release ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)).
 **Acts on:** GitHub's `main`, and every cluster that reads it.
-**Main checkout only:** yes — `make test` needs its cluster.
+**Main checkout only:** yes — `make test` needs its cluster. Operator only:
+an agent hands back a pushed `feature-*` branch (`AGENTS.md`, *Worktrees*).
 **Needs:** the change committed on local `main` and pushed to Gitea (Change).
 
 ```sh

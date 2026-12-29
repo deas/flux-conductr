@@ -86,7 +86,7 @@ status and decisions.
 - `ready-for-human`, waiting on argocd-conductr: observability
   [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (its 04),
   [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
-- `needs-triage`, after argocd-conductr's sync-rehearsal Plan: ci-testing
+- `needs-triage`, argocd-conductr's version now runs: ci-testing
   [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
   (its nightly cold rebuild: revisit after its two-week trial)
 

@@ -26,3 +26,7 @@ at the same envtest version.
 2026-12-22 — Filed after reviewing argocd-conductr's `main` (`0dbf8ea`).
 Decision: follow the sibling. Its nightly cold rebuild (same Plan) is not
 mirrored for now: revisit after its two-week trial.
+
+2026-12-29 — The sibling's Sync Rehearsal is built (its sync-rehearsal
+Tickets 01 to 04 are `done`; CI not recorded as seen passing) and gates its
+`make gitea-push`. The wait is over; this Ticket needs a human's triage.

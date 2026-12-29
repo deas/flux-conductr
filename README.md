@@ -47,8 +47,12 @@ This repo is mostly based on [flux2-kustomize-helm-example](https://github.com/f
 
 ### Goals
 
-- Speed : A fast cycle from localhost to production 🚀
-- Fail early and loud (notifications)
+Speed and security come first; stability follows from them.
+
+- Fast feedback: a short cycle from localhost to production 🚀 (the primary goal)
+- Security: never traded for speed
+- Stability: small changes and fast recovery, not slowing down
+- Observability, serving all three: fail early and loud (notifications), and see what security needs to see
 - Simplicity
 - Composability
 
@@ -161,7 +165,7 @@ On `local`, the Flux `Kustomization`s reconcile in this order:
 ### Prerequisites
 
 - `make`
-- `docker` (for `kind`)
+- `docker` (for `kind`), with a rootful daemon
 - `mise` (`make install-tools` installs everything pinned in [`.tool-versions`](./.tool-versions): OpenTofu, `kubectl`, Flux CLI, Go, `yq`, ...)
 - `gpg` and `ssh-keygen` only for SOPS secrets of your own; `gh` only for GitHub as the Git Server
 
@@ -200,7 +204,7 @@ The UIs are behind the cluster's one Gateway (Envoy Gateway), one listener each:
 | Flux      | 9080          |
 | podinfo   | 9898          |
 
-The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `wip`. The Flux UI is the Flux Operator's [web UI](https://fluxoperator.dev/web-ui/): no login, read-only (no Secrets, no actions), reachable by anyone on this host.
+The Gateway's address is a LoadBalancer IP on the `kind` Docker network, given by cloud-provider-kind on the host (`make cloud-provider-kind`; one instance serves every kind cluster on the machine, and `cluster-up` starts it). `make cluster-urls` prints the URLs with each UI's login, read from the cluster, e.g. `grafana: http://172.18.0.12:3000  (login: admin / …)`. Grafana's password is generated per cluster; Gitea's is the chart's public default, a local throwaway. In Gitea, Flux's commit statuses show on each commit of `main`. The Flux UI is the Flux Operator's [web UI](https://fluxoperator.dev/web-ui/): no login, read-only (no Secrets, no actions), reachable by anyone on this host.
 
 Loki, which is off, still publishes a NodePort when turned back on. Other copies of this repo may share the machine, so no host port is fixed: each one is picked once per checkout and kept in the gitignored `tf/.port-<workspace>-<service>` (`tools/kind-ports`). If something else holds a kept port, `make cluster-up` refuses; `make -C tf repick-ports` picks new ones, and the next apply recreates the cluster on them.
 
