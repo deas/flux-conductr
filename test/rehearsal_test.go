@@ -6,10 +6,13 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 
 var _ = Describe("Sync Rehearsal", Label("rehearsal"), func() {
 	It("applies everything the local cluster's Flux objects deploy the way Flux would sync it from scratch", func(ctx SpecContext) {
+		log.SetLogger(GinkgoLogr) // envtest logs through it
+
 		runtimeCRDs, err := readRuntimeCRDs()
 		Expect(err).NotTo(HaveOccurred(), "reading %s", runtimeCRDsPath)
 
