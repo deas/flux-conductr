@@ -1,6 +1,6 @@
 # 08 — Recordings of the loops, like argocd-conductr's
 
-Status: ready-for-human — the bring-up needs a cold rebuild
+Status: done
 Blocked by: none
 
 Scripted sessions (`assets/*.sh`) recorded with asciinema and rendered to the
@@ -10,5 +10,6 @@ README's GIFs, ported from argocd-conductr's tooling-dx 11 and 15 to 17.
       recorded, and shown in the README with real time and speed.
 - [x] The recordings hold no secret and no path of this machine; the cluster
       ends back on the checkout's HEAD.
-- [ ] A cold bring-up is recorded (`make record-bring-up`) and shown in the
-      README. It needs `make cluster-down` first.
+- [x] A cold bring-up is recorded (`make record-bring-up`) and shown in the
+      README: 32 of 32 Kustomizations and HelmReleases Ready after 5:33,
+      `make test` passed at 5:49 (2026-12-29).

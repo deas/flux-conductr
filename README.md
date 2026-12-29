@@ -63,6 +63,18 @@ Speed and security come first; stability follows from them.
    branch to Gitea and apply the `FluxInstance`. From there Flux deploys
    everything from git, itself included: `envs/local` → one Flux
    `Kustomization` per component and app.
+
+   <details>
+   <summary>Recording: from nothing to the Baseline in 6 minutes</summary>
+
+   `make cluster-up`, Flux's objects settling, `make test`. Played at 6×:
+   just under 6 minutes in real time, with images from local pull-through
+   caches. The output of `make cluster-up` is cut to its progress lines.
+
+   ![A cold bring-up: the cluster is created, Flux deploys everything, the Baseline holds](./assets/bring-up.gif)
+
+   </details>
+
 2. **Change.** Edit, commit, `make gitea-push`. It first runs the **Sync
    Rehearsal**: it renders what Flux would deploy and applies it to a
    throwaway API server, and refuses a commit that would not sync. Then it
