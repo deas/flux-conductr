@@ -30,8 +30,9 @@ _Avoid_: common component
 
 **Baseline**:
 The state a fresh clone plus only the documented Out-of-git Inputs reaches by
-itself: every Flux `Kustomization`, `HelmRelease` and source `Ready`, and no
-alert firing except `Watchdog`, with no accepted stragglers.
+itself: every Flux `Kustomization`, `HelmRelease` and source `Ready` on the
+commit the Git Server has, and no alert firing except `Watchdog`, with no
+accepted stragglers.
 _Avoid_: known stragglers, mostly green
 
 **Out-of-git Input**:

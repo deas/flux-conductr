@@ -5,7 +5,8 @@ kind: GitRepository
 metadata:
   name: tenant-demo
 spec:
-  interval: 5m
+  # A push hook reaches only the flux-system source; make test waits for this poll
+  interval: 1m
   url: https://github.com/deas/flux-conductr.git
   ref:
     branch: main

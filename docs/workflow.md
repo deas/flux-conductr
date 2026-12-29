@@ -101,8 +101,10 @@ How it works:
 
 `make test` waits up to 20 minutes for the Baseline
 (`BASELINE_SETTLE_TIMEOUT=30m make test` changes that) and passes as soon as
-it holds. A failure names each object that is not Ready and each firing
-alert, plus stuck pods as evidence.
+it holds. It asks the Git Server for its commit, so run right after a push it
+waits until Flux has fetched and applied that commit. A failure names each
+object that is not Ready or behind, and each firing alert, plus stuck pods as
+evidence.
 
 ### Record it
 
@@ -138,8 +140,8 @@ make gitea-push    # Sync Rehearsal, then the current branch's commits to the in
 make test          # the Baseline still holds
 ```
 
-**Done when:** the Kustomizations are Ready at the new revision and `make
-test` passes. Gitea shows Flux's sync result as a commit status on each
+**Done when:** `make test` passes; it waits for the Kustomizations to be Ready
+at the pushed commit. Gitea shows Flux's sync result as a commit status on each
 commit.
 
 `gitea-push` pushes the current branch as the Tracked Branch `main` through a
