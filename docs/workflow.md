@@ -31,14 +31,29 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt                      # tofu fmt --check
 make lint                     # go vet + tflint
-make validate                 # yq, kustomize build, kubeconform, image automation off, the Kyverno Deny policies
+make validate                 # yq, kustomize build, image automation off, the Kyverno Deny policies
 make test-unit                # unit tests, incl. the Tracked Branch and the docs' make targets
+make rehearsal                # Sync Rehearsal: what Flux would deploy, on a throwaway API server
 make -C tf generate-docs      # after changing tf/variables.tf
 ```
 
 **Done when:** all of them pass. CI runs the same: the Pull Request
 workflow runs `make fmt`, `make lint` and `make test-unit`; the test
-workflow runs `tools/validate.sh`.
+workflow runs `tools/validate.sh` and `make rehearsal`.
+
+`make rehearsal` is the Sync Rehearsal (`CONTEXT.md`): it renders the local
+cluster with `tools/render-env.sh`, following every Flux object from
+`envs/local` (Kustomizations, HelmReleases, the `FluxInstance`, podinfo's prod
+`ResourceSet` as if promoted), applies it to a throwaway API server (envtest,
+pinned in `.tool-versions`) the way Flux would, and fails naming every Flux
+object and manifest the API server refuses. A CR whose CRD is in no render
+fails unless `test/runtime-crds.yaml` names its `group`, `kind` and the
+`reason` it is registered at runtime; such CRs are reported "not checked",
+and an entry no CR uses fails. Nothing needs the file today, so there is
+none. Passing is evidence short of the Baseline, never a substitute for it:
+no controller runs, so it does not see admission policies, pods that do not
+start or a missing `dependsOn`. It needs the network (charts, Flux's
+manifests). Off parts are not rehearsed; `make validate` only builds them.
 
 The unit tests include two guards:
 
@@ -99,7 +114,7 @@ the cluster.
 
 ```sh
 # edit manifests, commit, then:
-make gitea-push    # the current branch's commits, to the in-cluster Gitea
+make gitea-push    # Sync Rehearsal, then the current branch's commits to the in-cluster Gitea
 make test          # the Baseline still holds
 ```
 
@@ -119,6 +134,12 @@ The push hook makes Flux sync at once. Unreleased work reaches a cluster
 only this way: a cluster that reads GitHub (`GIT_SERVER=github`) runs
 GitHub's `main`, the Release, not the checkout. Another Git Server: `make
 gitops-push PUSH_URL=… REPO_URL=…`.
+
+`gitea-push` first rehearses the committed HEAD (`tools/rehearse-commit`):
+uncommitted changes neither help nor hurt it. A commit that fails is not
+pushed; the report says why. `REHEARSAL=skip make gitea-push` pushes anyway and says so.
+`make cluster-up` with Gitea runs the same check before it creates anything.
+`make gitops-push` and a direct `make -C tf apply` do not.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`). To
 make Flux read another repo, `make set-gitops-repo NEW_URL=…`.

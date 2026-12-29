@@ -61,6 +61,13 @@ _Avoid_: gitops branch, sync branch, working branch
 ordinary fast-forward: `main` is the only long-lived branch.
 _Avoid_: squash, release tag (that is a promotion tag)
 
+**Sync Rehearsal**:
+Applying everything the cluster's Flux objects deploy, the way Flux would
+sync them from scratch, to a throwaway API server with no controllers.
+Passing proves the API server accepts it, not that it runs: evidence short of
+the Baseline, never a substitute for it.
+_Avoid_: dry-run, e2e test, integration test
+
 **Main checkout**:
 The human's clone of the repo; the only copy that owns the running cluster
 and its state (tofu state, `tf/terraform.tfvars`, private keys). An agent's

@@ -47,7 +47,8 @@ own, see `AGENTS.md`) run only the static checks below — never the
 cluster, `tf` (except `make -C tf generate-docs`), `gitea-push` or `gh-*`
 targets. Run `make` for the full list.
 CI (`pr.yml`) runs `make fmt`, `make lint`, `make test-unit`; the test workflow runs
-`tools/validate.sh` (`kubeconform`). Tools are pinned in `.tool-versions` and
+`tools/validate.sh` and `make rehearsal` (the Sync Rehearsal: what Flux would
+deploy, applied to a throwaway API server; it also gates `make gitea-push`). Tools are pinned in `.tool-versions` and
 installed via `mise`.
 
 ## Conventions

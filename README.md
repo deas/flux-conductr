@@ -63,7 +63,10 @@ Speed and security come first; stability follows from them.
    branch to Gitea and apply the `FluxInstance`. From there Flux deploys
    everything from git, itself included: `envs/local` → one Flux
    `Kustomization` per component and app.
-2. **Change.** Edit, commit, `make gitea-push`. Gitea's push hook makes Flux
+2. **Change.** Edit, commit, `make gitea-push`. It first runs the **Sync
+   Rehearsal**: it renders what Flux would deploy and applies it to a
+   throwaway API server, and refuses a commit that would not sync. Then it
+   pushes; Gitea's push hook makes Flux
    sync within seconds, and Flux posts the result back as a commit status.
 3. **Check.** `make test` checks the **Baseline**: every Flux object Ready,
    and no alert firing except `Watchdog`.
@@ -71,7 +74,7 @@ Speed and security come first; stability follows from them.
    runs; prod follows the newest promotion tag.
 
 CI runs the static checks on GitHub (formatting, lint, manifest validation,
-unit tests); the loops are in [`docs/workflow.md`](./docs/workflow.md).
+unit tests, the Sync Rehearsal); the loops are in [`docs/workflow.md`](./docs/workflow.md).
 
 **Observability** is kube-prometheus-stack (Prometheus, Alertmanager,
 Grafana) and metrics-server; components bring their own ServiceMonitors,
@@ -182,7 +185,7 @@ make cluster-down    # tear the cluster back down, and forget its kube context
 
 `cluster-up` reads [`tf/sample.tfvars`](./tf/sample.tfvars), which works as is: no keys, no cloud account. Local settings (registry mirrors, mounts, ...) go into the optional, gitignored `tf/terraform.tfvars`. If you want to see what a target will do before running it, dry-run it first: `make -n cluster-up`.
 
-**The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`; Gitea's push hook makes Flux sync at once. Only committed work is pushed. Gitea's copy differs from your checkout in two ways, both made by the push (`tools/gitops-push`): the repo URLs are rewritten to Gitea's, and image automation is turned on (`make enable-image-automation`). Image automation runs only there ([ADR 0004](./docs/adr/0004-main-only-branch-per-app-stages.md)): it commits to that copy, the next `make gitea-push` overwrites its commits, and it writes them again. As committed, and so on GitHub, it is not deployed. `make cluster-up GIT_SERVER=github` syncs this public repo's `main` from GitHub instead, the Release, not your checkout; `GIT_SERVER=<url>` any other repo.
+**The Git Server.** By default (`GIT_SERVER=gitea`) Flux syncs from Gitea inside the cluster: `cluster-up` installs it and pushes your current branch there before Flux starts, so Flux reads your local commits, not GitHub. The edit loop is commit, then `make gitea-push`, which refuses a commit its Sync Rehearsal fails (`REHEARSAL=skip` overrides; `cluster-up` checks the same way before it starts); Gitea's push hook makes Flux sync at once. Only committed work is pushed. Gitea's copy differs from your checkout in two ways, both made by the push (`tools/gitops-push`): the repo URLs are rewritten to Gitea's, and image automation is turned on (`make enable-image-automation`). Image automation runs only there ([ADR 0004](./docs/adr/0004-main-only-branch-per-app-stages.md)): it commits to that copy, the next `make gitea-push` overwrites its commits, and it writes them again. As committed, and so on GitHub, it is not deployed. `make cluster-up GIT_SERVER=github` syncs this public repo's `main` from GitHub instead, the Release, not your checkout; `GIT_SERVER=<url>` any other repo.
 
 The branch Flux tracks is `spec.sync.ref` in [`envs/local/flux-system/flux-instance.yaml`](./envs/local/flux-system/flux-instance.yaml): always `main`, the only long-lived branch ([ADR 0004](./docs/adr/0004-main-only-branch-per-app-stages.md)). Every branch carries that setting; `make gitea-push` sends whichever branch you have checked out to Gitea as `main`, and `make test-unit` fails when a branch setting names another branch. The Release is `git push origin main`, once `make test` passed. Flux's own version is `spec.distribution.version` there: an upgrade is one edit.
 
@@ -213,14 +216,15 @@ Loki, which is off, still publishes a NodePort when turned back on. Other copies
 ```shell
 make test       # the Baseline check against kind-flux-conductr, whatever the current context (BASELINE_SETTLE_TIMEOUT, default 20m)
 make test-unit  # its unit tests only
-make validate   # tools/validate.sh: yq + kustomize build + kubeconform for all manifests
+make validate   # tools/validate.sh: yq + kustomize build for all manifests, the Kyverno Deny policies
+make rehearsal  # the Sync Rehearsal: what Flux would deploy, against a throwaway API server
 make fmt        # tofu fmt --check --recursive
 make lint       # go vet + tflint --recursive
 ```
 
 GitHub workflows (tools provisioned with `jdx/mise-action`):
 - **Pull Request** (`pr.yml`): runs `make fmt`, `make lint` and `make test-unit`
-- **test** (`test.yaml`): runs `tools/validate.sh`
+- **test** (`test.yaml`): runs `tools/validate.sh` and `make rehearsal`
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

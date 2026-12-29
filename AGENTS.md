@@ -71,9 +71,10 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   targets are the human front door that wrap these.
 - `test/` — the Baseline check (Go, Ginkgo): a pure verdict
   (`baseline.go`) with unit tests, the live gather (`cluster_test.go`), and
-  unit checks of the Tracked Branch and of the `make` targets the docs name.
+  unit checks of the Tracked Branch and of the `make` targets the docs name;
+  and the Sync Rehearsal (`rehearsal*.go`).
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
-  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `host-port`,
+  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `render-env.sh`, `rehearse-commit`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
 - `keys/` — public ssh/gpg keys (tracked); private keys are generated there
   and gitignored.
@@ -165,9 +166,9 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit` (what CI runs), `make -C tf generate-docs` | no |
+| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make rehearsal` (what CI runs), `make -C tf generate-docs` | no |
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
-| Change | commit → `make gitea-push` → `make test` (another Git Server: `make gitops-push`) | yes |
+| Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` (another Git Server: `make gitops-push`) | yes |
 | Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
 | Release (operator only) | `make test` → `git push origin main` (the one rule: `make test` passes first) | yes |
 | Tear down | `make cluster-down` | yes |
@@ -178,8 +179,7 @@ When you add, rename or remove a target a loop uses, update
 
 CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
 `make lint` and `make test-unit`. The **test** workflow runs
-`tools/validate.sh` (`kubeconform` manifest validation; Secrets are skipped,
-SOPS ones carry a `sops` field). Tools are provisioned with
+`tools/validate.sh` and the Sync Rehearsal (`make rehearsal`). Tools are provisioned with
 `jdx/mise-action`. The live `make test` needs a cluster and runs locally.
 
 After changing `tf/variables.tf`, update the generated inputs table in
@@ -189,9 +189,12 @@ in `tf/.terraform-docs.yml`).
 ## Tooling & environment
 
 - Every tool is pinned in `.tool-versions` and installed with **`mise`**
-  (`sops`, `tflint`, `opentofu`, `flux2`, `kubeconform`, `kustomize`, `yq`,
-  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`, `kyverno`); there is no other tool manager. `kubectl`
+  (`sops`, `tflint`, `opentofu`, `flux2`, `kustomize`, `yq`,
+  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`, `kyverno`, `jq`, `flux-operator`, the envtest API server); there is no other tool manager. `kubectl`
   stays on the kind node's minor version.
+- Two pins follow what the cluster runs: `flux-operator` the chart in
+  `envs/local/flux-system/flux-operator.yaml`, envtest the kind node's minor
+  version.
 - `tools/validate.sh` needs mikefarah `yq` v4 (the pinned one), not the
   Python `yq`.
 - Languages present: HCL (`tf/`, `modules/`), YAML, Bash and Go (`test/`).
@@ -286,7 +289,8 @@ This repo's specifics:
   the same way (`tools/host-port`); `tools/validate.sh` works in a fresh temp
   directory.
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
-  `make validate`, `make test-unit` and `make -C tf generate-docs`. Never from a worktree, unless a human says so:
+  `make validate`, `make test-unit`, `make rehearsal` and
+  `make -C tf generate-docs`. Never from a worktree, unless a human says so:
   `make cluster-up`, `cluster-down`, `make test`, `gitea-push`,
   `cloud-provider-kind`, `gh-add-deploy-key`,
   anything else under `make -C tf`, and the targets that act on the Main

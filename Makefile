@@ -26,7 +26,8 @@ install-tools: ## Install all the tools
 # the underlying `apply`/`quick-destroy` engine.
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the local kind cluster, reading GIT_SERVER (gitea by default, github or a repo URL)
+cluster-up: ## Bring up the local kind cluster, reading GIT_SERVER (gitea by default, once HEAD's Sync Rehearsal passes; github or a repo URL)
+	if [ "$(GIT_SERVER)" = gitea ] ; then tools/rehearse-commit ; fi
 	cd tf && $(MAKE) .terraform && tofu workspace select default && TF_VAR_git_server="$(GIT_SERVER)" $(MAKE) apply
 	$(MAKE) cloud-provider-kind
 	if [ "$(GIT_SERVER)" = gitea ] ; then tools/gitea hook ; fi
@@ -48,7 +49,8 @@ cluster-urls: ## Show the host URLs: the UIs behind the Gateway, then any publis
 ##@ Git Server
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it (the fast loop)
+gitea-push: ## Push the current branch to the in-cluster Gitea, URLs rewritten to read it, once its Sync Rehearsal passes (REHEARSAL=skip overrides)
+	tools/rehearse-commit
 	tools/gitea push
 
 .PHONY: gitops-push
@@ -69,14 +71,18 @@ all-loadbalancer-services: ## Show the LoadBalancer services and their IP:port (
 
 .PHONY: test
 test: ## The Baseline check against kind-$(KIND_CLUSTER) (BASELINE_SETTLE_TIMEOUT, default 20m)
-	go test ./... -count=1 -timeout 1h -coverprofile cover.out
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal'
 
 .PHONY: test-unit
 test-unit: ## The Baseline check's unit tests only (no cluster)
 	go test ./... -count=1 --ginkgo.label-filter=unit
 
+.PHONY: rehearsal
+rehearsal: ## Sync Rehearsal: apply everything Flux would deploy to a throwaway API server (no cluster)
+	go test ./test -v -count=1 -timeout 20m -ginkgo.label-filter=rehearsal
+
 .PHONY: validate
-validate: ## Validate YAML (yq, kustomize build, kubeconform)
+validate: ## Validate YAML (yq, kustomize build, image automation off, the Kyverno Deny policies)
 	./tools/validate.sh
 
 .PHONY: fmt

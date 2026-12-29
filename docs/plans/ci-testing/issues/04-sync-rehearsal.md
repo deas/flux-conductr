@@ -1,7 +1,7 @@
 # 04 — Sync Rehearsal: apply the renders to a throwaway API server
 
-Status: needs-triage — after argocd-conductr's sync-rehearsal Plan proves itself
-Blocked by: argocd-conductr sync-rehearsal
+Status: ready-for-human — built; the push to a running cluster and CI remain
+Blocked by: none
 Type: AFK
 
 argocd-conductr's [sync-rehearsal Plan](https://github.com/deas/argocd-conductr/blob/main/docs/plans/sync-rehearsal/spec.md)
@@ -21,6 +21,20 @@ reason, never skipped. It runs in Lanes and gates `make gitea-push`
 Wait until the sibling's version runs and its spec settles; then port it
 at the same envtest version.
 
+## Acceptance
+
+- [x] `make rehearsal` renders every Flux object from `envs/local` and applies
+      it to an envtest API server; passes on this repo.
+- [x] An unknown field, a missing namespace, an object without a namespace, a
+      CR without a CRD and a chart that does not render each fail, named.
+- [x] The verdict is a pure function with unit tests.
+- [x] `make gitea-push` refuses a commit that fails; `REHEARSAL=skip`
+      overrides it, loudly.
+- [x] kubeconform is gone; the test workflow runs the Rehearsal.
+- [ ] CI passes on the change.
+- [ ] Proven on a cluster: a breaking commit is refused, the next good one is
+      pushed and reaches the Baseline.
+
 ## Comments
 
 2026-12-22 — Filed after reviewing argocd-conductr's `main` (`0dbf8ea`).
@@ -30,3 +44,11 @@ mirrored for now: revisit after its two-week trial.
 2026-12-29 — The sibling's Sync Rehearsal is built (its sync-rehearsal
 Tickets 01 to 04 are `done`; CI not recorded as seen passing) and gates its
 `make gitea-push`. The wait is over; this Ticket needs a human's triage.
+2026-12-29 — Built, on the human's go-ahead. `tools/render-env.sh` renders
+with Flux's own CLIs (`flux build`, `flux-operator build`) and `helm
+template`; the verdict and the apply are the sibling's, by Flux object
+instead of Argo CD app. No runtime CRD is needed. About 15 s, against the
+sibling's 40. Differences: an object without a namespace is refused, as Flux
+does; `make cluster-up` rehearses before it creates the cluster, since the
+push happens inside the tofu apply. kubeconform's check of off parts'
+schemas goes with it; `make validate` still builds them.
