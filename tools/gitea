@@ -11,6 +11,10 @@
 #   tools/gitea tags   print the repo's tags, "<name> <commit sha>" per line
 #   tools/gitea tag NAME SHA
 #                      create tag NAME on commit SHA (tools/promote)
+#   tools/gitea git ARGS...
+#                      run git with the repo URL (tools/gitea url) reaching
+#                      Gitea through a port-forward, with the admin login:
+#                      tools/gitea git ls-remote "$(tools/gitea url)"
 #
 # Acts on the kind cluster KIND_CLUSTER (default flux-conductr). Talks to
 # Gitea through a port-forward on a free local port.
@@ -116,6 +120,12 @@ push() {
   "$tools_dir/gitops-push" "http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/$gitea_user/$repo.git" "$repo_url"
 }
 
+git_through_port_forward() {
+  start_port_forward
+  git -c credential.helper= \
+    -c "url.http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/.insteadOf=${repo_url%"$gitea_user/$repo.git"}" "$@"
+}
+
 hook() {
   start_port_forward
   ensure_push_hook
@@ -129,5 +139,6 @@ case "${1:-}" in
   login) printf '%s\n%s\n' "$gitea_user" "$gitea_pass" ;;
   tags) tags ;;
   tag) tag "${2:-}" "${3:-}" ;;
-  *) echo "Usage: $0 push|hook|status-token|url|login|tags|tag" >&2; exit 2 ;;
+  git) shift; git_through_port_forward "$@" ;;
+  *) echo "Usage: $0 push|hook|status-token|url|login|tags|tag|git ARGS..." >&2; exit 2 ;;
 esac

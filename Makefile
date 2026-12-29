@@ -94,6 +94,32 @@ lint: ## Lint go/opentofu
 	go vet ./...
 	tflint --recursive
 
+##@ Recordings (assets/*.cast, the README's GIFs)
+
+.PHONY: record-bring-up
+record-bring-up: ## Record a cold bring-up into assets/bring-up.cast; refuses while the cluster exists, even stopped
+	@nodes=$$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$(KIND_CLUSTER)") || exit 1 ; \
+	if [ -n "$$nodes" ] ; then \
+		echo "The cluster $(KIND_CLUSTER) exists; recording needs a cold start. Run 'make cluster-down' first (it discards the cluster's Gitea and its promotion tags)."; exit 1; fi
+	tools/record-session bring-up
+
+.PHONY: record-change-loop
+record-change-loop: ## Record the Change loop on the running cluster into assets/change-loop.cast; pushes a demo commit to its Gitea, then HEAD again
+	tools/record-from-clone change-loop
+
+.PHONY: record-refused-push
+record-refused-push: ## Record a push the Sync Rehearsal refuses into assets/refused-push.cast (needs the running cluster, pushes HEAD to its Gitea)
+	tools/record-from-clone refused-push
+
+.PHONY: record-promotion
+record-promotion: ## Record a promotion of podinfo and its rollback into assets/promotion.cast; leaves two promotion tags in the cluster's Gitea
+	tools/record-from-clone promotion
+
+.PHONY: render-recordings
+render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster, but render-recordings from the maintainer's dotfiles)
+	@command -v render-recordings >/dev/null || { echo "render-recordings is not installed; it comes from https://github.com/deas/dotfiles"; exit 1; }
+	render-recordings
+
 ##@ GitOps repo settings
 
 .PHONY: set-gitops-repo

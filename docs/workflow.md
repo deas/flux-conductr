@@ -104,6 +104,26 @@ How it works:
 it holds. A failure names each object that is not Ready and each firing
 alert, plus stuck pods as evidence.
 
+### Record it
+
+The README's GIFs are rendered from recordings, `assets/<name>.cast`, each of a
+scripted session, `assets/<name>.sh`. To record this loop again (Main checkout
+only):
+
+```sh
+make cluster-down        # recording refuses while the cluster exists, even a stopped one
+make record-bring-up     # runs assets/bring-up.sh: cluster-up, Flux's objects settling, make test
+make render-recordings   # every assets/*.cast to its GIF; needs no cluster
+```
+
+A failed run leaves the old `.cast` in place; a good one leaves the new cluster
+running. `render-recordings` prints each GIF's speed and real duration: put
+them in the README's caption. The sessions record only the progress lines of
+commands that print more; read the `.cast` before you commit it. The
+`render-recordings` command, with its colours, font and `agg`, is not in this
+repo: it comes from the maintainer's
+[dotfiles](https://github.com/deas/dotfiles).
+
 ## Change
 
 **Purpose:** get a committed change onto the running cluster and check it.
@@ -141,6 +161,12 @@ pushed; the report says why. `REHEARSAL=skip make gitea-push` pushes anyway and 
 `make cluster-up` with Gitea runs the same check before it creates anything.
 `make gitops-push` and a direct `make -C tf apply` do not.
 
+`make record-change-loop` records this loop on the running cluster, and `make
+record-refused-push` a commit the Sync Rehearsal stops. Each first pushes the
+checkout's HEAD and checks the Baseline, makes its demo commit in a temporary
+clone, and pushes HEAD again at the end, also on failure: your branch never
+sees the commit.
+
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`). To
 make Flux read another repo, `make set-gitops-repo NEW_URL=…`.
 
@@ -165,6 +191,13 @@ provider's one-minute interval.
 test runs it Ready or it was promoted before. A `ResourceSet` makes prod
 follow the newest such tag. Gitea starts with no tags, so prod is empty
 until the first promotion; a rebuild starts over.
+
+`make record-promotion` records a promotion and its rollback, from a temporary
+clone like the recordings in Change. It needs an earlier promotion to roll back
+to, and leaves two tags in Gitea; prod ends at the commit it started from.
+
+What prod stands in for, and what is missing beyond kind, is in
+[`path-to-production.md`](./path-to-production.md).
 
 ## Release
 

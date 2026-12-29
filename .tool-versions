@@ -13,3 +13,4 @@ kyverno         1.20.0
 jq              1.8.2
 flux-operator   0.65.0
 github:kubernetes-sigs/controller-tools envtest-v1.36.2
+github:asciinema/asciinema 3.2.1

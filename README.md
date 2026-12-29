@@ -72,6 +72,8 @@ Speed and security come first; stability follows from them.
    and no alert firing except `Watchdog`.
 4. **Promote** (a Trial). `tools/promote` tags what podinfo's test stage
    runs; prod follows the newest promotion tag.
+   [The path to production](./docs/path-to-production.md) explains what prod
+   stands in for, and what isn't there yet.
 
 CI runs the static checks on GitHub (formatting, lint, manifest validation,
 unit tests, the Sync Rehearsal); the loops are in [`docs/workflow.md`](./docs/workflow.md).

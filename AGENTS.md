@@ -74,8 +74,10 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   unit checks of the Tracked Branch and of the `make` targets the docs name;
   and the Sync Rehearsal (`rehearsal*.go`).
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
-  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `render-env.sh`, `rehearse-commit`, `host-port`,
+  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `render-env.sh`, `rehearse-commit`, `record-session`, `record-from-clone`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
+- `assets/` — the README's recordings: scripted sessions (`*.sh`), what
+  asciinema recorded (`*.cast`) and their GIFs (`docs/workflow.md`).
 - `keys/` — public ssh/gpg keys (tracked); private keys are generated there
   and gitignored.
 - `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
@@ -190,7 +192,7 @@ in `tf/.terraform-docs.yml`).
 
 - Every tool is pinned in `.tool-versions` and installed with **`mise`**
   (`sops`, `tflint`, `opentofu`, `flux2`, `kustomize`, `yq`,
-  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`, `kyverno`, `jq`, `flux-operator`, the envtest API server); there is no other tool manager. `kubectl`
+  `helm`, `go`, `kubectl`, `gh`, `terraform-docs`, `kyverno`, `jq`, `flux-operator`, the envtest API server, `asciinema`); there is no other tool manager. `kubectl`
   stays on the kind node's minor version.
 - Two pins follow what the cluster runs: `flux-operator` the chart in
   `envs/local/flux-system/flux-operator.yaml`, envtest the kind node's minor
@@ -291,7 +293,7 @@ This repo's specifics:
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
   `make validate`, `make test-unit`, `make rehearsal` and
   `make -C tf generate-docs`. Never from a worktree, unless a human says so:
-  `make cluster-up`, `cluster-down`, `make test`, `gitea-push`,
+  `make cluster-up`, `cluster-down`, `make test`, `gitea-push`, the `record-*` targets,
   `cloud-provider-kind`, `gh-add-deploy-key`,
   anything else under `make -C tf`, and the targets that act on the Main
   checkout's running cluster (`image-summary`, `all-loadbalancer-services`).
