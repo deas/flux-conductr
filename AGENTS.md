@@ -74,7 +74,7 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   unit checks of the Tracked Branch and of the `make` targets the docs name;
   and the Sync Rehearsal (`rehearsal*.go`).
 - `tools/` — helper Bash scripts (`gitea`, `gitops-push`,
-  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `render-env.sh`, `rehearse-commit`, `record-session`, `record-from-clone`, `host-port`,
+  `cloud-provider-kind`, `gateway-urls`, `promote`, `validate.sh`, `check-tickets`, `render-env.sh`, `rehearse-commit`, `record-session`, `record-from-clone`, `host-port`,
   `kind-ports`, `gen-keys.sh`, `import-keys.sh`, …).
 - `assets/` — the README's recordings: scripted sessions (`*.sh`), what
   asciinema recorded (`*.cast`) and their GIFs (`docs/workflow.md`).
@@ -82,7 +82,7 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   and gitignored.
 - `CONTEXT.md` — the terms in use (Baseline, Core Component, Trial,
   Shared Component, Git Server, Tracked Branch, …). `docs/adr/` — decisions.
-  `docs/plans/` — Plans and Tickets. `docs/workflow.md` — the loops.
+  `docs/plans/` — Plans. `docs/backlog/` — Tickets. `docs/workflow.md` — the loops.
   `.github/workflows/` — CI.
 - `.sourceignore` limits what flux fetches to `apps/`, `envs/`, `modules/`
   (minus `backend.tf`). New top-level
@@ -168,7 +168,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make validate`, `make test-unit`, `make rehearsal` (what CI runs), `make -C tf generate-docs` | no |
+| Static checks | `make fmt`, `make lint`, `make check-tickets`, `make validate`, `make test-unit`, `make rehearsal` (what CI runs), `make -C tf generate-docs` | no |
 | Bring up | `make cluster-up` → `make test` (`GIT_SERVER=gitea` by default, `github` or a repo URL) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` (another Git Server: `make gitops-push`) | yes |
 | Promote | `tools/promote podinfo <version> [<revision>]` (a Trial) | yes |
@@ -180,7 +180,7 @@ When you add, rename or remove a target a loop uses, update
 `make` target that no Makefile documents with `##`.
 
 CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
-`make lint` and `make test-unit`. The **test** workflow runs
+`make lint`, `make check-tickets` and `make test-unit`. The **test** workflow runs
 `tools/validate.sh` and the Sync Rehearsal (`make rehearsal`). Tools are provisioned with
 `jdx/mise-action`. The live `make test` needs a cluster and runs locally.
 
@@ -246,14 +246,14 @@ When writing code, you MUST follow these principles:
 
 ### Issue tracker
 
-Plans and their Tickets live in `docs/plans/<slug>/` (spec + `issues/NN-*.md`);
-loose ends and Tickets waiting on a human are in the Backlog, `docs/TODO.md`.
-See `docs/agents/issue-tracker.md`.
+Tickets are in `docs/backlog/`, worked on with the `backlog` command. Plans
+are `docs/plans/<slug>/spec.md`. See `docs/agents/issue-tracker.md`. Our rules
+win over the tool's own guide (`backlog agent-instructions`). Above all, an
+agent stops at `in-review` and never sets `done`.
 
 ### Triage labels
 
-The five default roles, written as the ticket's `Status:` line. See
-`docs/agents/triage-labels.md`.
+See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -290,7 +290,7 @@ This repo's specifics:
   cluster on them). Port-forwards and `run-registry` take a free or kept port
   the same way (`tools/host-port`); `tools/validate.sh` works in a fresh temp
   directory.
-- **What a worktree runs:** the static checks, `make fmt`, `make lint`,
+- **What a worktree runs:** the static checks, `make fmt`, `make lint`, `make check-tickets`,
   `make validate`, `make test-unit`, `make rehearsal` and
   `make -C tf generate-docs`. Never from a worktree, unless a human says so:
   `make cluster-up`, `cluster-down`, `make test`, `gitea-push`, the `record-*` targets,

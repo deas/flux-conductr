@@ -94,6 +94,10 @@ lint: ## Lint go/opentofu
 	go vet ./...
 	tflint --recursive
 
+.PHONY: check-tickets
+check-tickets: ## Refuse a Ticket that could run a shell command, or one in the old place
+	tools/check-tickets
+
 ##@ Recordings (assets/*.cast, the README's GIFs)
 
 .PHONY: record-bring-up

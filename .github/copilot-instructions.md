@@ -29,7 +29,8 @@ substitution is on: write `${var:=default}`, and protect literal `${...}` with
   `tools/gitops-push`).
 - `modules/` — Terraform modules for tofu-controller (off).
 - `test/` — the Baseline check (Go): `make test` live, `make test-unit` offline.
-- `docs/plans/<slug>/` — Plans and Tickets (`docs/agents/issue-tracker.md`).
+- `docs/plans/<slug>/` — Plans; `docs/backlog/` — Tickets
+  (`docs/agents/issue-tracker.md`).
 - `tools/` — Bash helpers. `tf/` — OpenTofu module that brings up everything
   from scratch (`kind` → cilium → Flux Operator → Gitea → `FluxInstance`). The root `Makefile` is the
   front door and drives it: `make cluster-up` wraps `make -C tf apply`.
@@ -46,7 +47,7 @@ cluster-urls` prints the UIs behind the Gateway. In a worktree (an agent's
 own, see `AGENTS.md`) run only the static checks below — never the
 cluster, `tf` (except `make -C tf generate-docs`), `gitea-push` or `gh-*`
 targets. Run `make` for the full list.
-CI (`pr.yml`) runs `make fmt`, `make lint`, `make test-unit`; the test workflow runs
+CI (`pr.yml`) runs `make fmt`, `make lint`, `make check-tickets`, `make test-unit`; the test workflow runs
 `tools/validate.sh` and `make rehearsal` (the Sync Rehearsal: what Flux would
 deploy, applied to a throwaway API server; it also gates `make gitea-push`). Tools are pinned in `.tool-versions` and
 installed via `mise`.
