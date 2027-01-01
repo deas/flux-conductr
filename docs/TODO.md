@@ -1,31 +1,32 @@
 # Backlog
 
-Loose ends that are not Tickets yet, and the Tickets that wait on a human.
-A human closes an item: deletes it, or turns it into a Ticket under
-[`plans/`](./plans) and links it here until it is done. See
-[`agents/issue-tracker.md`](./agents/issue-tracker.md).
+> **Frozen on 2027-01-01.** Tickets are in [`backlog/`](./backlog), and nothing
+> is added here. When someone picks up an item below, it becomes a Ticket and
+> leaves this file: see [`agents/issue-tracker.md`](./agents/issue-tracker.md).
+> `backlog task list -s needs-human --plain` lists the Tickets that wait on a
+> human.
 
 ## Loose ends
 
 From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
 
 - [x] The podinfo canary has metric checks
-      ([promotion-gitops 07](./plans/promotion-gitops/issues/07-canary-metric-checks.md)).
+      (promotion-gitops 07, Ticket FLUX-34).
 - [x] An alert fires when podinfo stops answering, so the Baseline catches it
-      ([observability 09](./plans/observability/issues/09-podinfo-reachability.md)).
+      (observability 09, Ticket FLUX-27).
 - [x] Turning Kyverno off on a running cluster leaves its webhooks and CRDs
       behind (harmless for ordinary objects; a rebuild has none). Fix built:
       its namespace is no longer pruned, so the uninstall hooks run; CRDs
       stay by design. Proven by a removal probe
-      ([auth-security 04](./plans/auth-security/issues/04-kyverno-on-every-rebuild.md)).
+      (auth-security 04, Ticket FLUX-4).
 - [x] `main` gets `wip` as one squashed commit with its Tracked Branch
       switched, like the sibling; the real `main` still waits for a human
-      ([promotion-gitops 08](./plans/promotion-gitops/issues/08-release-to-main.md)).
+      (promotion-gitops 08, Ticket FLUX-35).
 - [x] Stages without Kargo: podinfo in test from every commit, in prod from
       the newest release tag, `tools/promote` the gate; a Trial
-      ([promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
+      (promotion-gitops 05, Ticket FLUX-32).
 - [x] Firing alerts reach an in-cluster sink (no account), Watchdog does not
-      ([observability 07](./plans/observability/issues/07-alert-notifications.md)).
+      (observability 07, Ticket FLUX-25).
 - [ ] Offer the alert sink to `argocd-conductr` (its observability 03, the
       `monitoring-webhook` bound to `cluster-admin`): a Ticket there.
 - [ ] The blackbox exporter (chart 12.1.1) runs here, not in
@@ -36,7 +37,7 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       is not Ready (the Baseline does not check image automation). Decided
       2026-12-24 ([ADR 0004](./adr/0004-main-only-branch-per-app-stages.md)):
       automation runs only on Gitea
-      ([promotion-gitops 10](./plans/promotion-gitops/issues/10-image-automation-gitea-only.md),
+      (promotion-gitops 10, Ticket FLUX-37,
       built; on the cluster with Ticket 11's rebuild).
 - [ ] The podinfo promotion provider is Gitea-only too (a `GiteaTag` naming
       the in-cluster Gitea). Nothing shows it breaks the Baseline with
@@ -67,8 +68,8 @@ From the baseline Plan ([`plans/baseline`](./plans/baseline), 2026-12-21):
       back, is [ADR 0003](./adr/0003-no-service-mesh.md).
 - [x] Tracing is shared with `argocd-conductr`: it decided Tempo and the
       upstream OpenTelemetry Collector, no Aspire dashboard (its
-      [observability 04](https://github.com/deas/argocd-conductr/blob/main/docs/plans/observability/issues/04-tracing-otel.md),
-      2026-12-22); [observability 06](./plans/observability/issues/06-tracing-tempo-otel.md)
+      observability 04, Ticket ARGO-33 there,
+      2026-12-22); observability 06, Ticket FLUX-24
       ports it at its versions once it pins them.
 
 Cold starts and images:
@@ -77,19 +78,3 @@ Cold starts and images:
       but keep the kind node, so the next sync pulls nothing.
 - [ ] Try kind's [local registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
       (`make -C tf run-registry`) and `kind load` for images we build ourselves.
-
-## Tickets waiting on a human
-
-Triaged on 2026-12-21, decided on 2026-12-22; each Ticket holds its own
-status and decisions.
-
-- `ready-for-human`, waiting on argocd-conductr: observability
-  [06 tracing with Tempo](./plans/observability/issues/06-tracing-tempo-otel.md) (its 04),
-  [08 logs](./plans/observability/issues/08-logs-pipeline.md) (its 06)
-- `ready-for-human`, proven on the cluster, CI remains (its `test` workflow is disabled on GitHub): ci-testing
-  [04 Sync Rehearsal](./plans/ci-testing/issues/04-sync-rehearsal.md)
-  (its nightly cold rebuild: revisit after its two-week trial)
-
-
-Ready for an agent: trials [01 Crossplane spike](./plans/trials/issues/01-crossplane-providers.md).
-In progress: trials [03 Tetragon](./plans/trials/issues/03-tetragon-runtime-security.md) (at the sibling's chart 1.8.0).

@@ -31,6 +31,7 @@ test`, `tools/` and the targets that call `kubectl` act on
 ```sh
 make fmt                      # tofu fmt --check
 make lint                     # go vet + tflint
+make check-tickets            # no Ticket can run a shell command
 make validate                 # yq, kustomize build, image automation off, the Kyverno Deny policies
 make test-unit                # unit tests, incl. the Tracked Branch and the docs' make targets
 make rehearsal                # Sync Rehearsal: what Flux would deploy, on a throwaway API server
@@ -38,7 +39,7 @@ make -C tf generate-docs      # after changing tf/variables.tf
 ```
 
 **Done when:** all of them pass. CI runs the same: the Pull Request
-workflow runs `make fmt`, `make lint` and `make test-unit`; the test
+workflow runs `make fmt`, `make lint`, `make check-tickets` and `make test-unit`; the test
 workflow runs `tools/validate.sh` and `make rehearsal`.
 
 `make rehearsal` is the Sync Rehearsal (`CONTEXT.md`): it renders the local
@@ -175,7 +176,7 @@ make Flux read another repo, `make set-gitops-repo NEW_URL=…`.
 ## Promote
 
 **Purpose:** move podinfo from its test stage to prod (a Trial,
-[promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
+promotion-gitops 05, Ticket FLUX-32).
 **Acts on:** the Gitea repo (a promotion tag), and through Flux `podinfo-prod`.
 **Main checkout only:** yes.
 **Needs:** a cluster on Gitea; for a commit not promoted before,

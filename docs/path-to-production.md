@@ -52,7 +52,7 @@ cluster ran, and a fresh clone starts from it.
 ## What isn't done yet
 
 - The Stages are a Trial
-  ([promotion-gitops 05](./plans/promotion-gitops/issues/05-stage-propagation-tags.md)).
+  (promotion-gitops 05, Ticket FLUX-32).
 - Nobody has checked what the promotion provider does on a cluster that reads
   GitHub ([Backlog](./TODO.md)).
 - A second cluster behind a Gate has no Plan ([Backlog](./TODO.md)).

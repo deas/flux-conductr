@@ -162,9 +162,9 @@ Its **Core Components**:
 
 Its **Trials** come up with every cold rebuild too, and the cluster reaches the Baseline without them:
 
-- Kyverno (v1.20, CEL policies, [auth-security 03](./docs/plans/auth-security/issues/03-kyverno.md), [04](./docs/plans/auth-security/issues/04-kyverno-on-every-rebuild.md)): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it. Removing its Kustomizations keeps the `kyverno` namespace, so its uninstall hooks remove its webhooks; the empty namespace and its CRDs stay.
-- Stages without Kargo ([promotion-gitops 05](./docs/plans/promotion-gitops/issues/05-stage-propagation-tags.md)): a second podinfo runs in `podinfo-test` from every commit, and in `podinfo-prod` from the newest promotion tag. `tools/promote podinfo 1.2.0` tags what test runs, only if test is Ready at it; `tools/promote podinfo 1.2.1 <a commit promoted before>` rolls back. The Flux Operator's Gitea tag provider and a `ResourceSet` make prod follow the tag.
-- Tetragon (chart 1.8.0, [trials 03](./docs/plans/trials/issues/03-tetragon-runtime-security.md), at argocd-conductr's values): in `podinfo-test` and `podinfo-prod` it reports a shell or package manager starting, a write to `/etc/passwd`, `shadow`, `sudoers` or cron, and `setuid(0)`/`setgid(0)`; in `podinfo-test` a starting shell is killed. A match fires `TetragonPolicyMatched` for 10 minutes (to the alert sink, and the Baseline fails while it fires); Grafana's "Tetragon policies" dashboard shows matches and the agent's CPU and memory. Events: `kubectl -n kube-system logs ds/tetragon -c export-stdout`.
+- Kyverno (v1.20, CEL policies, Tickets FLUX-3 and FLUX-4): namespaces labelled `flux-conductr.dev/guarded` (`acme`, `tenant-demo`) run only pinned images from an allow-list, signed podinfo releases, and pods with requests (added where missing). Namespaces labelled `flux-conductr.dev/tenant` get a default-deny NetworkPolicy and a ResourceQuota, and their Flux objects read only from the in-cluster Gitea, as their own service account. `make validate` checks the Deny policies before a push, on or off. The Baseline does not depend on it. Removing its Kustomizations keeps the `kyverno` namespace, so its uninstall hooks remove its webhooks; the empty namespace and its CRDs stay.
+- Stages without Kargo (promotion-gitops 05, Ticket FLUX-32): a second podinfo runs in `podinfo-test` from every commit, and in `podinfo-prod` from the newest promotion tag. `tools/promote podinfo 1.2.0` tags what test runs, only if test is Ready at it; `tools/promote podinfo 1.2.1 <a commit promoted before>` rolls back. The Flux Operator's Gitea tag provider and a `ResourceSet` make prod follow the tag.
+- Tetragon (chart 1.8.0, trials 03, Ticket FLUX-50, at argocd-conductr's values): in `podinfo-test` and `podinfo-prod` it reports a shell or package manager starting, a write to `/etc/passwd`, `shadow`, `sudoers` or cron, and `setuid(0)`/`setgid(0)`; in `podinfo-test` a starting shell is killed. A match fires `TetragonPolicyMatched` for 10 minutes (to the alert sink, and the Baseline fails while it fires); Grafana's "Tetragon policies" dashboard shows matches and the agent's CPU and memory. Events: `kubectl -n kube-system logs ds/tetragon -c export-stdout`.
 
 Cilium, kube-prometheus-stack, Metrics Server, Envoy Gateway, Gitea, Kyverno and the kind node image are **Shared Components**: they run at exactly the versions [argocd-conductr](https://github.com/deas/argocd-conductr) runs; its [`test/shared-components.yaml`](https://github.com/deas/argocd-conductr/blob/main/test/shared-components.yaml) lists where each pin sits, and its `shared-pins` target checks them.
 
@@ -172,11 +172,11 @@ Manifests exist for the following, but they are **off** and not upgraded until a
 
 - Knative (operator, Serving with Contour, Eventing): `apps/infra/knative`, `apps/infra/knative-contour`, `apps/infra/knative-config`
 - Loki/Promtail, Kubernetes Event Exporter: `apps/infra/observability`
-- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Without one, alerts go to the alert sink and sync results to Gitea ([observability 07](./docs/plans/observability/issues/07-alert-notifications.md)).
+- Notifications via Slack (Flux `Alert`/`Provider` and Alertmanager): needs a Slack webhook. Without one, alerts go to the alert sink and sync results to Gitea (observability 07, Ticket FLUX-25).
 - External Secrets with AWS Secrets Manager, AWS Credentials Sync: need an AWS account
 - Terraform resources (`modules/hello`, `modules/datadog`): need [tofu-controller](https://github.com/flux-iac/tofu-controller), the successor of the retired tf-controller
 - Contour, CSI Secrets Store, Redis, Flamingo/Flux Subsystem for Argo and MetalLB (replaced by cloud-provider-kind)
-- Crossplane, kept for learning: a spike Ticket ([trials 01](./docs/plans/trials/issues/01-crossplane-providers.md))
+- Crossplane, kept for learning: a spike, Ticket FLUX-48
 
 Beyond deployments, we feature:
 
@@ -269,19 +269,21 @@ make validate   # tools/validate.sh: yq + kustomize build for all manifests, the
 make rehearsal  # the Sync Rehearsal: what Flux would deploy, against a throwaway API server
 make fmt        # tofu fmt --check --recursive
 make lint       # go vet + tflint --recursive
+make check-tickets  # no Ticket can run a shell command
 ```
 
 GitHub workflows (tools provisioned with `jdx/mise-action`):
-- **Pull Request** (`pr.yml`): runs `make fmt`, `make lint` and `make test-unit`
+- **Pull Request** (`pr.yml`): runs `make fmt`, `make lint`, `make check-tickets` and `make test-unit`
 - **test** (`test.yaml`): runs `tools/validate.sh` and `make rehearsal`
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Plans
 
-Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
-Loose ends that are not Tickets yet, and the Tickets waiting on a human, are
-in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
+Tracked work items, the Tickets, live in [`docs/backlog/`](./docs/backlog/) as
+plain files. `backlog board` ([Backlog.md](https://github.com/MrLesk/Backlog.md))
+shows them. The Plans they belong to are in [`docs/plans/`](./docs/plans/), one
+folder per area. A few older loose ends are in [`docs/TODO.md`](./docs/TODO.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
